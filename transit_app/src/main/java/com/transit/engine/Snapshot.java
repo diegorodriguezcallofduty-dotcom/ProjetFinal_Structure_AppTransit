@@ -57,6 +57,13 @@ Stats stats, long publishedAtNanos, long tickPeriodNanos) {
             }
         }
 
+        //Vérification que le code fonctionne sans avoir d'erreurs
+        long waitingBus = waiting.stream().filter(v -> v.mode() == CustomerView.Mode.BUS).count();
+        long total = waitingInLine.values().stream().mapToLong(Integer::longValue).sum();
+        if (total != waitingBus) {
+            throw new IllegalStateException("Somme " + total + " != clients bus " + waitingBus);
+        }
+
 
         // TODO Q3 (★) : taux d'occupation moyen des bus et bus le plus chargé — voir docs/QUESTIONS.md
         int fullBuses = (int) buses.stream().filter(Bus::isFull).count();
