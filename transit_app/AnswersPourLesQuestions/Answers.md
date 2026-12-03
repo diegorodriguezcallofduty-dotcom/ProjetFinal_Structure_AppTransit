@@ -6,7 +6,33 @@
 
 ## Question 2
 
--
+Nom du membre : Rodriguez Arevalo Diego Alberto
+
+Code :
+
+Dans le SnapShot :
+- waitingInLine = Map.copyOf(waitingInLine);
+- List<CustomerView> waiting = new ArrayList<>();
+  **Map<Integer, Integer> waitingInLine = new HashMap<>();**
+  long inTransit = 0;
+  for (Customer c : customers) {
+  if (c.isWaiting()) {
+  **CustomerView v = view(c);**
+  **waiting.add(v);**
+  **if(v.mode() == CustomerView.Mode.BUS){
+  waitingInLine.merge(v.line(), 1, Integer::sum);
+  }**
+  } else if (c.state() == Customer.State.IN_TRANSIT) {
+  inTransit++;
+  }
+  }
+
+Dans le StudentPanel : 
+new TreeMap<>(snapshot.waitingInLine()).forEach((line, n) ->
+lines.add("Ligne " + line + " : " + n + ( n > 1 ? " clients " : " client")));
+
+
+-  Pour faire un seul parcours dans le Threads du moteur, j’avais décidé de la faire le code de la question 2 dans la boucle forEach pour ne pas devoir refaire un autre parcours de la liste des Customers. Les structures de données utilisées dans le deuxième exercice étaient un HashMap et un TreeSet. Dans cet exercice, un HashMap est utilisé pour compter le nombre de «customers» qui attendent spécifiquement pour un autobus, en faisant un «merge» avec «v.line()» comme clé pour indiquer la line de bus que le «customer» est en train d’attendre. Le numéro 1 indique d’ajouter un client qui attend dans la file. «Integer::sum» additionne la valeur existante avec la nouvelle (donc 1 + 1). L’utilisation du HashMap a une complexité algorithmique de O (1). Cependant, on fait un forEach avant d’utiliser le HashMap. Le TreeSet est utilisé dans le «StudentPanel» puisqu’elle trie automatiquement ses valeurs par ordre croissant. Sa complexité algorithmique est de O(log n). Donc en total, la complexité algorithmique du deuxième exercice est de O(n log n) parce qu'on doit traverser l’entièreté de la liste «Customer» et ensuite faire un «TreeSet» pour chaque nouvelle ligne quand veut afficher.
 
 ## Question 3 
 

@@ -10,6 +10,7 @@ import java.awt.Component;
 import java.awt.Font;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.TreeMap;
 
 /**
  * La boîte « Vos fonctionnalités » du tableau de bord : c'est ici que les questions de
@@ -41,7 +42,10 @@ class StudentPanel extends JPanel {
     void refresh(Snapshot snapshot) {
         List<String> lines = new ArrayList<>();
         // TODO Q1 : plus longue attente avant de monter
-        // TODO Q2 : clients en attente, ligne par ligne
+        // FAIT Q2 : clients en attente, ligne par ligne
+        new TreeMap<>(snapshot.waitingInLine()).forEach((line, n) ->
+                lines.add("Ligne " + line + " : " + n + ( n > 1 ? " clients " : " client")));
+
         // TODO Q3 : taux d'occupation moyen des bus et bus le plus chargé
         // TODO Q8 : nombre de clients qui ont abandonné
         // TODO Q9 : statistiques des lignes calculées en SQL (ou dans la console)
