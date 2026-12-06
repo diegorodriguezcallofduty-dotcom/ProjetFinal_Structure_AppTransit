@@ -41,7 +41,8 @@ class StudentPanel extends JPanel {
 
     void refresh(Snapshot snapshot) {
         List<String> lines = new ArrayList<>();
-        // TODO Q1 : plus longue attente avant de monter
+        // FAIT Q1 : plus longue attente avant de monter
+        lines.add(String.format("Plus longe attente : %.0f min", snapshot.stats().longestWaitMinutes()));
         // FAIT Q2 : clients en attente, ligne par ligne
         new TreeMap<>(snapshot.waitingInLine()).forEach((line, n) ->
                 lines.add("Ligne " + line + " : " + n + ( n > 1 ? " clients " : " client")));
