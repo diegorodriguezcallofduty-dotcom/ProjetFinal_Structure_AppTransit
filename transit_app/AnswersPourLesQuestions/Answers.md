@@ -2,7 +2,33 @@
 
 ## Question 1 
 
--
+Nom du membre : Alessandro D'auria
+
+Code :
+
+Dans metrics/Metrics :
+
+- private final AtomicLong longestWaitTicks = new AtomicLong(0);
+- longestWaitTicks.accumulateAndGet(waitTicks, Math::max);
+- public double longestWaitMinutes() {
+        return Time.ticksToMinutes(longestWaitTicks.get());
+    }
+
+
+Dans StudentPanel :
+
+- lines.add(String.format("Plus longe attente : %.0f min", snapshot.stats().longestWaitMinutes()));
+
+
+Dans Snapshot : 
+
+- Stats stats = new Stats(...**, metrics.longestWaitMinutes()**);
+- public record Stats(...**, double longestWaitMinutes**) {}
+
+
+- Réponse ()
+
+- Vérification du code avec : 
 
 ## Question 2
 
