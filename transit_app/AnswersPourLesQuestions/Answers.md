@@ -125,7 +125,149 @@ lines.add("Ligne " + line + " : " + n + ( n > 1 ? " clients " : " client")));
 
 ## Question 11
 
--
+## Question 11
+
+### Code
+
+#### Dans `Event.java`
+
+    public record Event(long tick, String text) {}
+
+#### Dans `EventLog.java`
+
+    static final int TENLEFT = 10;
+    
+    private final Queue<Event> pending = new ConcurrentLinkedQueue<>();
+    private final Deque<Event> recent = new ArrayDeque<>();
+    
+    public void publish(Event event) {
+        pending.offer(event);
+    }
+    
+    public int drain() {
+        int drained = 0;
+        Event event;
+        while ((event = pending.poll()) != null) {
+            recent.addFirst(event);
+            if (recent.size() > TENLEFT) {
+                recent.removeLast();
+            }
+            drained++;
+        }
+        return drained;
+    }
+    
+    // Liste immuable
+    public List<Event> recent() {
+        return List.copyOf(recent);
+    }
+
+
+#### Dans `Simulation.java`
+
+    private final EventLog eventLog = new EventLog();
+    
+    // Phase 4 : bilan
+    eventLog.drain();
+    
+    customers.removeIf(c -> c.state() == Customer.State.ARRIVED);
+    for (List<Ride> trip : spawner.nextTrips()) {
+        customers.add(new Customer(nextCustomerId++, trip, tick, busStops, metrics, fares, eventLog));
+        metrics.recordSpawn();
+    }
+
+
+    snapshot = Snapshot.capture(tick, buses, ubers, customers, metrics, eventLog.recent(), tickPeriodNanos());
+
+
+#### Dans `Snapshot.java`
+
+
+    public record Snapshot(long tick, List<VehicleView> vehicles, List<CustomerView> waiting,
+                           Map<Integer, Integer> waitingInLine, List<Event> events, Stats stats,
+                           long publishedAtNanos, long tickPeriodNanos) {
+
+    public Snapshot {
+        // ...
+        events = List.copyOf(events);
+    }
+
+    static Snapshot capture(long tick, List<Bus> buses, List<Uber> ubers, List<Customer> customers,
+                            Metrics metrics, List<Event> events, long tickPeriodNanos) {
+        // ...
+        return new Snapshot(tick, vehicles, waiting, waitingInLine, events, stats,
+                System.nanoTime(), tickPeriodNanos);
+        }
+    }
+
+
+#### Dans `Customer.java`
+
+
+    private final EventLog events;
+
+    // Ce constructeur évite que les tests existants ne cassent après la Q11
+    public Customer(int id, List<? extends Ride> trip, long spawnTick, BusStops stops, Metrics metrics, Fares fares) {
+        this(id, trip, spawnTick, stops, metrics, fares, new EventLog());
+    }
+    
+    public Customer(int id, List<? extends Ride> trip, long spawnTick, BusStops stops, Metrics metrics,
+                    Fares fares, EventLog events) {
+        // ...
+        this.events = events;
+    }
+    
+    private void publish(long tick, String action) {
+        events.publish(new Event(tick, "client " + id + " " + action));
+    }
+
+
+Dans `tryToBoard` :
+
+
+    publish(currentTick, "monte dans le " + candidate.id());
+
+
+Dans `pickedUp` (montée dans un Uber) :
+
+
+    publish(currentTick, "monte dans un Uber");
+
+
+Dans `finishRide` :
+
+    
+    private void finishRide(long currentTick) {
+        if (rideIndex == trip.size() - 1) {
+            setState(State.ARRIVED);
+            metrics.recordDelivery(currentTick - spawnTick, paidCents);
+            publish(currentTick, "arrive à destination");
+        } else {
+            rideIndex++;
+            waitingSince = currentTick;
+            setState(State.WAITING);
+            metrics.recordTransfer();
+            publish(currentTick, "change de ligne à l'arrêt " + currentRide().from());
+        }
+    }
+
+
+#### Dans `StudentPanel.java`
+    
+    if (!snapshot.events().isEmpty()) {
+        lines.add("Derniers événements :");
+        snapshot.events().forEach(e -> lines.add(e.text()));
+    }
+
+
+### Explication
+
+Dans le code pour la question 11, on devait commencer par créer un record Event pour stocker tous les nouveaux événements que les Customers aller faire. Ensuite, il fallait faire un EventLog pour pouvoir mettre nos Events dans une liste et chaque fois qu'un nouveau events entre dans la liste le 11e événement serait enlever de la queue. Pour pouvoir que la queue puisse enlever le dernier Event, il fallait, dans le Simulation.java, faire drain le eventlog et rajouter au Customers la capacité de faire des events. Il fallait aussi rajouter les event au snapshot pour qu'ensuite les Customers puissent finalement publier leurs événements sur la queue et sur l'ui du projet. Pendant mon test sur le programme après avoir changer le ConcurrentLinkedQueue par une ArrayList, rien ne s'affichiez de mauvais en particulier. Cependant, dans la class test EventLogTest.java, une exception NullPointerException apparait quand on remplace le ConcurrentLinkedQueue avec un ArrayList. Dans le cas où em change à ArrayList, le test va échouer en raison que les Threads ont perdu quelques événements.
+
+#### Vérification
+
+Dans la class test : EventLogTest.java ou en roulant le programme.
+
 
 ## Question 12 
 
