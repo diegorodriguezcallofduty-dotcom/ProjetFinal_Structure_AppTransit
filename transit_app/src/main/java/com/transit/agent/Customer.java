@@ -1,5 +1,7 @@
 package com.transit.agent;
 
+import com.transit.engine.Event;
+import com.transit.engine.EventLog;
 import com.transit.metrics.Metrics;
 import com.transit.trip.BusRide;
 import com.transit.trip.Fares;
@@ -39,6 +41,7 @@ public final class Customer implements Agent {
     private final BusStops stops;
     private final Metrics metrics;
     private final Fares fares;
+    private final EventLog events;
 
     private final AtomicReference<State> state = new AtomicReference<>(State.WAITING);
     private int rideIndex;
@@ -48,8 +51,13 @@ public final class Customer implements Agent {
     private long paidCents;
     private Bus bus;
 
-    /** @param trip non vide, chaque course partant de là où la précédente se termine */
+    //partie nécessaire pour que les tests cases ne brisent pas après la finalisation du Q11
     public Customer(int id, List<? extends Ride> trip, long spawnTick, BusStops stops, Metrics metrics, Fares fares) {
+        this(id, trip, spawnTick, stops, metrics, fares, new EventLog());
+    }
+
+    /** @param trip non vide, chaque course partant de là où la précédente se termine */
+    public Customer(int id, List<? extends Ride> trip, long spawnTick, BusStops stops, Metrics metrics, Fares fares, EventLog events) {
         if (trip.isEmpty()) {
             throw new IllegalArgumentException("Customer " + id + " has nowhere to go");
         }
@@ -60,6 +68,12 @@ public final class Customer implements Agent {
         this.stops = stops;
         this.metrics = metrics;
         this.fares = fares;
+        this.events = events;
+    }
+
+
+    private void publish(long tick, String action) {
+        events.publish(new Event(tick, "client "+ id + " " + action));
     }
 
    /**
@@ -97,6 +111,7 @@ public final class Customer implements Agent {
                 setState(State.IN_TRANSIT);
                 metrics.recordBoarding(currentTick - waitingSince);
                 payBusFareOnce();
+                publish(currentTick, "monte dans le " + candidate.id());
                 return;
             }
         }
@@ -129,6 +144,7 @@ public final class Customer implements Agent {
         setState(State.IN_TRANSIT);
         uberPickupTick = currentTick;
         metrics.recordBoarding(currentTick - waitingSince);
+        publish(currentTick, "monte dans un Uber");
     }
 
     /** Paie la course (montant de base + temps passé dans la voiture), puis la termine. */
@@ -155,11 +171,13 @@ public final class Customer implements Agent {
         if (rideIndex == trip.size() - 1) {
             setState(State.ARRIVED);
             metrics.recordDelivery(currentTick - spawnTick, paidCents);
+            publish(currentTick, "arrive à destination");
         } else {
             rideIndex++;
             waitingSince = currentTick;
             setState(State.WAITING);
             metrics.recordTransfer();
+            publish(currentTick, "change de ligne à l'arrêt "+ currentRide().from());
         }
     }
 

@@ -51,7 +51,12 @@ class StudentPanel extends JPanel {
         // TODO Q8 : nombre de clients qui ont abandonné
         // TODO Q9 : statistiques des lignes calculées en SQL (ou dans la console)
         // TODO Q10 : nombre d'intersections dans la zone de K minutes autour de l'arrêt le plus desservi
-        // TODO Q11 : les 10 derniers événements, le plus récent en haut
+        // FAIT Q11 : les 10 derniers événements, le plus récent en haut
+        if(!snapshot.events().isEmpty()) {
+            lines.add("Dernier événements :");
+            snapshot.events().forEach(e -> lines.add(e.text()));
+        }
+
         show(lines.isEmpty() ? List.of(EMPTY) : lines);
     }
 
