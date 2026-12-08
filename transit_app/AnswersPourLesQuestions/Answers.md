@@ -199,7 +199,6 @@ dans UberRequestsTest.java
 
 -
 
-## Question 11
 
 ## Question 11
 
