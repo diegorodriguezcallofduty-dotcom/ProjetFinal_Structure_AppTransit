@@ -26,7 +26,7 @@ public final class UberRequests {
     }
 
 
-    // TODO Q6 (★★) : stratégie « premier arrivé, premier servi » avec une file (ArrayDeque) — voir docs/QUESTIONS.md
+    // FAIT Q6 (★★) : stratégie « premier arrivé, premier servi » avec une file (ArrayDeque) — voir docs/QUESTIONS.md
     public void refresh(List<Customer> customers) {
         List<Customer> requests = new ArrayList<>();
         for (Customer c : customers) {
