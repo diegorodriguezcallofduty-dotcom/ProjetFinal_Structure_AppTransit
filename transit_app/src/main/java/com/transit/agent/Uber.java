@@ -45,7 +45,7 @@ public final class Uber implements Agent {
     @Override
     public void update(long currentTick) {
         if (customer == null) {
-            claimNearestRequest();
+            claimRequest();
         }
         if (stopTicksLeft > 0) {
             stopTicksLeft--; // arrêté le temps que le client monte ou descende
@@ -65,6 +65,23 @@ public final class Uber implements Agent {
     /**
      * Essaie les demandes ouvertes de la plus proche à la plus lointaine ; un autre Uber peut gagner n'importe laquelle.
      */
+
+    private void claimRequest(){
+        switch (requests.dispatch()){
+            case NEAREST -> claimNearestRequest();
+            case FIFO    -> claimOldestRequest();
+        }
+    }
+
+    private void claimOldestRequest(){
+        for (Customer c : requests.deque()) {
+            if (c.tryClaim()) {
+                assign(c);
+                return;
+            }
+        }
+    }
+
     private void claimNearestRequest() {
         Node here = map.node(movement.targetNode());
         List<Customer> byDistance = requests.open().stream()
@@ -127,5 +144,11 @@ public final class Uber implements Agent {
 
     public boolean isFree() {
         return customer == null;
+    }
+
+    private void assign(Customer c){
+        customer = c;
+        onBoard = false;
+        driveTo(c.currentRide().from());
     }
 }
