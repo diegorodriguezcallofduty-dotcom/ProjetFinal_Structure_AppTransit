@@ -1,8 +1,59 @@
 # Réponse pour les questions dans QUESTION.md
 
-## Question 1 
+### Question 1 
 
--
+Nom du membre : Alessandro D'auria
+
+Code :
+
+Dans metrics/Metrics :
+
+- private final AtomicLong longestWaitTicks = new AtomicLong(0);
+- longestWaitTicks.accumulateAndGet(waitTicks, Math::max);
+- public double longestWaitMinutes() {
+        return Time.ticksToMinutes(longestWaitTicks.get());
+    }
+
+
+Dans StudentPanel :
+
+- lines.add(String.format("Plus longe attente : %.0f min", snapshot.stats().longestWaitMinutes()));
+
+
+Dans Snapshot : 
+
+- Stats stats = new Stats(...**, metrics.longestWaitMinutes()**);
+- public record Stats(...**, double longestWaitMinutes**) {}
+
+
+- Réponse (Lorsque la rencontre de deux threads il y a prise d'une compétition d'ou la valeur qui est modifiée simultanément par les threads résultants avec un écrasement de mise à jour et un déchirement de lecture. L'écrasement d'une des valeurs se fait car il y a la lecture d'une et avant que la modification prennent place le deuxieme thread lit la valeur vierge donc la premiere valeur se perd. Le déchirement fait référence au long du JVM 32 bit qui sépare la lecture en deux (32 fort et 32 faible) si deux threads accedent au long simultanément. la lecture se compromise et il y aura la moitie de la nouvelle valeur et l'autre moitie sera l'ancienne resultant une valeur innexistant/valide.
+L'accumuleAndGet permet la lecture le calcul et l'écriture de facon atomique grâce au CAS. Le CAS le thread lit la value, fait le calcul et fait un vérification avec le processeur pour voir si la valeur na pas changer et si oui elle échoue et recommence avec la valeur modifié jusqu'elle réussi. Le CAS evite les erreurs avec long grace qu'elle ne permet pas l'écrasement aveugle d'une valeur et recommence si c'est le cas, elle utilise aussi 64 bit donc le déchirement n'est pas un problème. LongAdder est pour add, increment et decrement donc la fonction de comparaison Math.max ne fonctionne pas et il y a aussi pas de retour donc on ne peut pas prendre la valeur exact apres un ajout pour comparer au maximum.)
+
+- Vérification du code avec :     
+    @Test
+    void longestWaitIsNeverLost() throws Exception {
+        Metrics metrics = new Metrics();
+        CountDownLatch startGate = new CountDownLatch(1);
+
+        try (ExecutorService pool = Executors.newFixedThreadPool(THREADS)) {
+            for (int t = 0; t < THREADS; t++) {
+                final int threadId = t;
+                pool.submit(() -> {
+                    startGate.await();
+                    for (int i = 0; i < UPDATES_PER_THREAD; i++) {
+                        long wait = (threadId == 0 && i == UPDATES_PER_THREAD / 2)
+                                ? 999_999L
+                                : ThreadLocalRandom.current().nextLong(1, 500_000L);
+                        metrics.recordBoarding(wait);
+                    }
+                    return null;
+                });
+            }
+            startGate.countDown();
+        }
+
+        assertEquals(Time.ticksToMinutes(999_999L), metrics.longestWaitMinutes(), 1e-12);
+    }
 
 ## Question 2
 
