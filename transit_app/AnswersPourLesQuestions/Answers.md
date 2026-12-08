@@ -10,7 +10,7 @@ Nom du membre : Rodriguez Arevalo Diego Alberto
 
 Code :
 
-### Dans le SnapShot :
+#### Dans le SnapShot :
     waitingInLine = Map.copyOf(waitingInLine);
     List<CustomerView> waiting = new ArrayList<>();
     **Map<Integer, Integer> waitingInLine = new HashMap<>();**
@@ -27,13 +27,13 @@ Code :
     }
     }
 
-### Dans le StudentPanel : 
+#### Dans le StudentPanel : 
 
     new TreeMap<>(snapshot.waitingInLine()).forEach((line, n) ->
     lines.add("Ligne " + line + " : " + n + ( n > 1 ? " clients " : " client")));
 
 
-## Explication
+### Explication
 
 Pour faire un seul parcours dans le Threads du moteur,j’avais décidé de la faire le code de la question 2 dans la boucle forEach pour ne pas devoir refaire un autre parcours de la liste des Customers. Les structures de données utilisées dans le deuxième exercice étaient un HashMap et un TreeSet. Dans cet exercice, un HashMap est utilisé pour compter le nombre de «customers» qui attendent spécifiquement pour un autobus, en faisant un «merge» avec «v.line()» comme clé pour indiquer la line de bus que le «customer» est en train d’attendre. Le numéro 1 indique d’ajouter un client qui attend dans la file. «Integer::sum» additionne la valeur existante avec la nouvelle (donc 1 + 1). L’utilisation du HashMap a une complexité algorithmique de O (1). Cependant, on fait un forEach avant d’utiliser le HashMap. Le TreeSet est utilisé dans le «StudentPanel» puisqu’elle trie automatiquement ses valeurs par ordre croissant. Sa complexité algorithmique est de O(log n). Donc en total, la complexité algorithmique du deuxième exercice est de O(n log n) parce qu'on doit traverser l’entièreté de la liste «Customer» et ensuite faire un «TreeSet» pour chaque nouvelle ligne quand veut afficher.
 
@@ -60,14 +60,14 @@ Pour faire un seul parcours dans le Threads du moteur,j’avais décidé de la f
 
 Nom du membre : Rodriguez Arevalo Diego Alberto
 
-## Code : 
+### Code : 
   
-### Dans simulation.properties : 
+#### Dans simulation.properties : 
 
     # nearest ou First in, first out
     fleet.uberDispatch = nearest
 
-### Dans Uber.java :
+#### Dans Uber.java :
 
     if (customer == null) {
     claimRequest();
@@ -89,7 +89,7 @@ Nom du membre : Rodriguez Arevalo Diego Alberto
         }
     }
 
-### Dans UberRequests.java : 
+#### Dans UberRequests.java : 
 
     private final Settings.UberDispatch dispatch;
     private Deque<Customer> deque = new ArrayDeque<>();
@@ -119,7 +119,7 @@ Nom du membre : Rodriguez Arevalo Diego Alberto
         return dispatch;
     }
 
-### Dans Settings.java : 
+#### Dans Settings.java : 
 
     public enum UberDispatch {
     NEAREST, FIFO
@@ -127,7 +127,7 @@ Nom du membre : Rodriguez Arevalo Diego Alberto
     public record Fleet(int busesPerLine, int busCapacity, int ubers, UberDispatch uberDispatch) {
     }
 
-## Explication
+### Explication
 
 Pour la question 6, j'ai du implémenté une nouvelle valeur par défaut dans les propriétés de la simulation qui était "fleet.uberDispatch = nearest". Cette valeur peut être changée entre nearest pour les que les Ubers cherche les clients les plus proches, ou sinon les avec FIFO pour les clients les plus qui les premiers dans la file d'attente. Le code pour le nearest ou FIFO peut être vue dans l'Uber.java. Dans UberRequest.java, la partie ajouter pour trier les clients qui durent le plus de temps sans se faire prendre par un Uber et il les met en priorité si la valeur dans "fleet.uberDispatch" égale à FIFO. Après 10 heures dans la simulation "flotte-uber", l'attente moyenne était de 31,1 minutes et l'attente la plus longue était de 199 minutes. Avec une autre simulation créer "flotte-uber-fifo.properties", démontre une simulation sans autobus et les temps d'attente monte drastiquement. 
 
@@ -153,7 +153,14 @@ dans UberRequestsTest.java
 
 ## Question 11
 
--
+Nom du membre : Rodriguez Arevalo Diego Alberto
+
+### Code
+
+### Explication 
+
+### Vérification
+
 
 ## Question 12 
 
