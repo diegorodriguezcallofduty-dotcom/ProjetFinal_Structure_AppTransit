@@ -5,6 +5,7 @@ import java.io.Reader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Locale;
 import java.util.Properties;
 
 /**
@@ -21,7 +22,11 @@ public record Settings(long seed, City city, Fleet fleet, Customers customers, F
     public record City(int width, int height, double intersectionSpacing, int busLines) {
     }
 
-    public record Fleet(int busesPerLine, int busCapacity, int ubers) {
+    public enum UberDispatch {
+        NEAREST, FIFO
+    }
+
+    public record Fleet(int busesPerLine, int busCapacity, int ubers, UberDispatch uberDispatch) {
     }
 
     /**
@@ -90,7 +95,8 @@ public record Settings(long seed, City city, Fleet fleet, Customers customers, F
                 new Fleet(
                         (int) keys.integer("fleet.busesPerLine", 1, 10),
                         (int) keys.integer("fleet.busCapacity", 1, 100),
-                        (int) keys.integer("fleet.ubers", 0, 100)),
+                        (int) keys.integer("fleet.ubers", 0, 100),
+                        dispatch(p)),
                 new Customers(
                         keys.decimal("customers.perMinute", 0, 100),
                         (int) keys.integer("customers.spawnEveryTicks", 1, 600),
@@ -103,5 +109,18 @@ public record Settings(long seed, City city, Fleet fleet, Customers customers, F
                         keys.decimal("fares.uberBase", 0, 50),
                         keys.decimal("fares.uberPerMinute", 0, 10)),
                 (int) keys.integer("engine.ticksPerSecond", 1, 200));
+    }
+
+    private static UberDispatch dispatch(Properties p) {
+        String raw = p.getProperty("fleet.uberDispatch");
+        if (raw == null) {
+            throw new IllegalArgumentException("Clé manquante : fleet.uberDispatch (nearest ou fifo)");
+        }
+        try {
+            return UberDispatch.valueOf(raw.trim().toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException(
+                    "fleet.uberDispatch = « " + raw + " » : valeurs permises : nearest, fifo");
+        }
     }
 }
