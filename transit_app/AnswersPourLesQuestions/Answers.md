@@ -55,6 +55,7 @@ L'accumuleAndGet permet la lecture le calcul et l'écriture de facon atomique gr
         assertEquals(Time.ticksToMinutes(999_999L), metrics.longestWaitMinutes(), 1e-12);
     }
 
+
 ## Question 2
 
 Nom du membre : Rodriguez Arevalo Diego Alberto
@@ -109,8 +110,14 @@ Nom du membre : Rodriguez Arevalo Diego Alberto
 Code :
 Dans simulation.properties :
 
-# nearest ou First in, first out
-fleet.uberDispatch = nearest
+### Code : 
+  
+#### Dans simulation.properties : 
+
+    # nearest ou First in, first out
+    fleet.uberDispatch = nearest
+
+#### Dans Uber.java :
 
 Dans Uber.java :
     
@@ -172,10 +179,12 @@ Dans Settings.java :
     public record Fleet(int busesPerLine, int busCapacity, int ubers, UberDispatch uberDispatch) {
     }
 
-Explication
+### Explication
 
 Pour la question 6, j'ai du implémenté une nouvelle valeur par défaut dans les propriétés de la simulation qui était "fleet.uberDispatch = nearest". Cette valeur peut être changée entre nearest pour les que les Ubers cherche les clients les plus proches, ou sinon les avec FIFO pour les clients les plus qui les premiers dans la file d'attente. Le code pour le nearest ou FIFO peut être vue dans l'Uber.java. Dans UberRequest.java, la partie ajouter pour trier les clients qui durent le plus de temps sans se faire prendre par un Uber et il les met en priorité si la valeur dans "fleet.uberDispatch" égale à FIFO. Après 10 heures dans la simulation "flotte-uber", l'attente moyenne était de 31,1 minutes et l'attente la plus longue était de 199 minutes. Avec une autre simulation créer "flotte-uber-fifo.properties", démontre une simulation sans autobus et les temps d'attente monte drastiquement.
-Vérification
+
+  
+### Vérification
 
 dans UberRequestsTest.java
 
@@ -194,8 +203,6 @@ dans UberRequestsTest.java
 ## Question 10
 
 -
-
-## Question 11
 
 ## Question 11
 
