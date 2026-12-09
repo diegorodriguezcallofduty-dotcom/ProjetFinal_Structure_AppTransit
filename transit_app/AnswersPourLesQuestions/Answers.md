@@ -102,7 +102,58 @@ lines.add("Ligne " + line + " : " + n + ( n > 1 ? " clients " : " client")));
 
 ## Question 5 
 
--
+Nom du membre : Alessandro D'auria
+
+Code 
+
+Dans model/CityMap :
+
+public record GraphPortrait ( 
+        double averageDegree,
+        int mostConnectedId,
+        int maxDegree,
+        int deadEndCount) {
+
+        }
+        public GraphPortrait graphPortrait() {
+            List<Integer> intersections = intersectionIds();
+            if (intersections.isEmpty()) {
+                return new GraphPortrait(0.0, -1, 0, 0);
+            }
+            
+            long totalDegree = 0;
+            int maxDegree = -1;
+            int mostConnectedId = -1;
+            int deadEndCount = 0;
+
+            for (int id : intersections) {
+                int degree = neighbors(id).length;
+                totalDegree += degree;
+
+                if (degree > maxDegree) {
+                    maxDegree = degree;
+                    mostConnectedId = id;
+                }
+                if (degree == 1) {
+                    deadEndCount++;
+                }
+            }
+
+            double averageDegree = (double) totalDegree / intersections.size();
+            return new GraphPortrait(averageDegree, mostConnectedId, maxDegree, deadEndCount);
+
+    }
+
+
+
+Dans Main.java :
+CityMap.GraphPortrait portrait = map.graphPortrait();
+        System.out.printf("[Intersections] degré moyen : %.2f, plus connectée : %d (degré %d), culs-de-sac : %d%n",
+                portrait.averageDegree(), portrait.mostConnectedId(), portrait.maxDegree(), portrait.deadEndCount());
+
+- Réponse ()
+
+- Vérification du code :
 
 ## Question 6
 
