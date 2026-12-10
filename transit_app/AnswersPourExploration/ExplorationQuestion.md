@@ -49,9 +49,12 @@ Membre de l'équipe : Rodriguez Arevalo Diego Alberto
 - Quand on crée un scénario avec `fleet.busCapacity = 0` et on essaye de rouler le programme avec le nouveau scénario (exploration-settings-3), une erreur apparait puisque le minimum pour `fleet.busCapacity` est égale à 1. La classe qui refuse ce scénario est Settings parce que dans la méthode from, ça vérifie si les valeurs correspondent entre le minimum (dans ce cas, c'est 1) et le maximum (dans ce cas, c'est 100). C'est meilleurs que ça plante au début, car ça nous donne une raison de pourquoi le programme n'a pas pu fonctionner.
 
 ## 3. `graph` — Dijkstra générique
+
+Membre de l'équipe : Rodriguez Arevalo Diego Alberto
+
 1. Expliquez le rôle de la `PriorityQueue` dans `ShortestPath.find`. Que contient chaque entrée ?
 
--
+- Le rôle de PriorityQueue dans `ShortestPath.find` est de trouver le prochain nœud à explorer étant toujours le moins cher/petit. Dans la méthode find, le comparateur compare les entrées du PriorityQueue et re grade qu'elle possède le "cost" le moins cher. Chaque Entrée/Entry contient un node de type générique et un cost de type double. Dans la PriorityQueue, il compare le cost de tous les nodes est les trier du plus petit aux plus grands.
 
 2. Que sont les entrées « périmées » (*stale*) ? Pourquoi les ignorer plutôt que de les retirer de la file ?
 
