@@ -61,10 +61,9 @@ Membre de l'équipe : Rodriguez Arevalo Diego Alberto
 - Une entrée périmée est un chemin moins cher qui a été trouvé après son ajout dans la file. Il est meilleur de l'ignorer parce qu'un PriorityQueue de Java ne permet pas de diminuer la priorité d'un élément. De plus, si on voudrait enlever cette entrée périmée, ça nous couterait trop pour peu de gain. Par exemple, si une valeur ne vaut rien et on la rajoute dans la file, ça prendra plus de temps à parcourir toute la file pour la retirer que de juste l'ignorer cette valeur et de jamais la mettre dans la file.  
 
 
-3. `ShortestPath` ne parle jamais de bus ni d'Uber. Trouvez ses **trois** utilisations dans le projet
-   et, pour chacune, dites ce qu'est un nœud et ce que coûte un pas.
+3. `ShortestPath` ne parle jamais de bus ni d'Uber. Trouvez ses **trois** utilisations dans le projet et, pour chacune, dites ce qu'est un nœud et ce que coûte un pas.
 
--
+- Les trois utilisations de ShortesPath dans le projet sont dans map.BusLinePlanner, dans trip.TripPlanner et dans trip.Road. Pour map.BusLinePlanner, c'est dans la méthode drawCandidate. Un nœud est une intersection et le coût d'un pas est la longueur de la route (elle devient plus cher si elle est déjà desservie). Pour trip.TripPlanner, c'est dans la méthode planByBus. Un nœud est un Boarding et un pas est les minutes de trajet ou celle d'une correspondance. Pour trip.Roads, c'est dans la méthode fastestRoute. Les nœuds valent tous les nœuds et un pas est 1 minute par tronçon/trajets par Uber.
 
 4. Quelle est la complexité de `find` en fonction du nombre de nœuds et de pas ?
 
