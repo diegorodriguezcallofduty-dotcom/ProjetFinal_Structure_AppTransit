@@ -40,8 +40,8 @@ Membre de l'équipe : Rodriguez Arevalo Diego Alberto
 
 2. Pourquoi les scénarios sont-ils lus comme des **ressources** (`getResourceAsStream`) plutôt que comme des fichiers ? Qu'est-ce que ça change quand on lance avec le bouton Play ?
 
-- [ ] TODO - pas terminer.
-- Les scénarios sont lue comme des ressources plutôt que des fichiers, car 
+
+- Les scénarios sont lue comme des ressources plutôt que des fichiers, la méthode open dans la class Ressource compare les noms des fichiers properties avec les noms dans la liste de Scénario.BUNDLE. De plus, une ressource est un fichier qui voyage avec le code à l'intérieur et elle est cherché dans le classpath, à côté des classes compilées. Avec le bouton Lancer, le programme trouvera toujours (appart si le scénario est mal écrit dans le BUNDLE) les fichiers properties sans aucune configuration.
 
 3. *Expérience* : créez un scénario avec `fleet.busCapacity = 0`. Que se passe-t-il ? Quelle classe
    l'a refusé, et pourquoi est-ce mieux qu'un plantage plus tard dans la simulation ?
@@ -213,7 +213,7 @@ Membre de l'équipe : Rodriguez Arevalo Diego Alberto
 -
 
 2. Choisissez une classe que vous trouvez bien écrite et une que vous trouvez difficile à lire.
-   Justifiez avec les règles de clean code de [`ETUDIANTS.md`](ETUDIANTS.md).
+   Justifiez avec les règles de clean code de `ETUDIANTS.md`.
 
 -
 
