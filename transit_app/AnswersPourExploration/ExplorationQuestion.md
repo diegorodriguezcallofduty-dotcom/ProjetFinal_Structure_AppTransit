@@ -2,6 +2,9 @@
 
 
 ## 1. `model` — les données de la ville
+
+Membre de l'équipe : Rodriguez Arevalo Diego Alberto
+
 1. Comment trouve-t-on les voisins d'un nœud ? Décrivez la structure de `CityMap.neighbors` et
    expliquez les deux passes de `buildAdjacency`. Pourquoi ne pas utiliser une `List<List<Integer>>` ?
 
@@ -12,7 +15,8 @@
 2. `CityMap` n'a aucun *setter* et ses listes sont copiées avec `List.copyOf`. Qu'est-ce que ça
    garantit ? Quel autre paquetage en profite, et sur quel thread ?
 
--
+- Dans CityMap, il n'y a pas de setter puisqu'on veut que les règles de la classe soient suivies par le reste du programme. Par exemple, si CityMap avait un setter, on aurait pu modifier les valeurs de la classe sont passé par les restrictions imposaient. Pour cela, Les listes qui sont copiées avec List.copyOf, garanti que la liste reste immuable et elle ne peuvent pas être modifié directement, sauf si on passe par la classe et les règles mises en mesure pour la protéger d'une classe, mais la classe CityMap ne possède pas de méthode ou de setter pour la modifier. Cela garantit que la carte restera le même après sa création. Un paquetage qui en profite de l'immuabilité de CityMap serait dans l'`UI`, plus précisément dans `SimulationPanel.AffineTransform` puisque cette méthode lit les valeurs (comme les tronçons, les nœuds et d'autre ligne de CityMap) de CityMap (étant map comme nom donner) pour utiliser les valeurs. Cependant, elle ne peut pas les modifiés parce que les valeurs sont une copie immuable et la modification des valeurs n'est pas permis.
+
 
 3. Quelle est la différence entre un **arrêt**, un **arrêt de correspondance** et un **terminus** ?
    Pour chacun, quelle méthode de `CityMap` le reconnaît ?
