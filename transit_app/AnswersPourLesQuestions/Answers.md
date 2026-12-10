@@ -102,7 +102,64 @@ lines.add("Ligne " + line + " : " + n + ( n > 1 ? " clients " : " client")));
 
 ## Question 5 
 
--
+Nom du membre : Alessandro D'auria
+
+Code 
+
+Dans model/CityMap :
+
+public record GraphPortrait ( 
+        double averageDegree,
+        int mostConnectedId,
+        int maxDegree,
+        int deadEndCount) {
+
+        }
+        public GraphPortrait graphPortrait() {
+            List<Integer> intersections = intersectionIds();
+            if (intersections.isEmpty()) {
+                return new GraphPortrait(0.0, -1, 0, 0);
+            }
+            
+            long totalDegree = 0;
+            int maxDegree = -1;
+            int mostConnectedId = -1;
+            int deadEndCount = 0;
+
+            for (int id : intersections) {
+                int degree = neighbors(id).length;
+                totalDegree += degree;
+
+                if (degree > maxDegree) {
+                    maxDegree = degree;
+                    mostConnectedId = id;
+                }
+                if (degree == 1) {
+                    deadEndCount++;
+                }
+            }
+
+            double averageDegree = (double) totalDegree / intersections.size();
+            return new GraphPortrait(averageDegree, mostConnectedId, maxDegree, deadEndCount);
+
+    }
+
+
+
+Dans Main.java :
+CityMap.GraphPortrait portrait = map.graphPortrait();
+        System.out.printf("[Intersections] degré moyen : %.2f, plus connectée : %d (degré %d), culs-de-sac : %d%n",
+                portrait.averageDegree(), portrait.mostConnectedId(), portrait.maxDegree(), portrait.deadEndCount());
+
+
+- Réponse (Le bénéfice d'une liste d'adjacence est que chaque intersection se relie seulement a ces voisins et non toutes les autres intersections. Il y a aussi l'avantage de stocker seulement les voisins qui'll a alors qu'une matrice d'adjacence reserve une case pour tout cas possible, ce qui est inutile.La liste d'adjacence permet aussi un access rapide par rapport a une matrice dont la parcour est pour trouver une valeur non nulle car laplupart seront 0.
+Pour le calcul la matrice d'adjacence fait 811 * 811 et se resultat * 4 donc > 2 000 000 et la conversion en Ko retourne eviron 650. Par contre, la liste d'adjacence fait 811 + 2 * 900 et se resultat * 4 qui donne environ 10 Ko donc beacoup moins.)
+
+- Vérification du code :
+
+CityMap.GraphPortrait portrait = map.graphPortrait();
+        System.out.printf("[Intersections] degré moyen : %.2f, plus connectée : %d (degré %d), culs-de-sac : %d%n",
+                portrait.averageDegree(), portrait.mostConnectedId(), portrait.maxDegree(), portrait.deadEndCount());
 
 ## Question 6
 
@@ -193,6 +250,36 @@ dans UberRequestsTest.java
 -
 
 ## Question 8
+
+Nom du membre : Alessandro D'auria
+
+Dans le code : 
+
+Dans engine/Simulation
+
+-
+
+Dans agent/Customer
+
+-
+
+Dans metrics/Metrics 
+
+-
+
+Dans ui/StudentPanel
+
+-
+
+Dans settings
+
+-
+
+
+Réponse ()
+
+
+Vérification du code :
 
 -
 
