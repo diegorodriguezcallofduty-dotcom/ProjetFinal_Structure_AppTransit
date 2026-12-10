@@ -30,10 +30,13 @@ Membre de l'équipe : Rodriguez Arevalo Diego Alberto
 - Avec le débogueur dans la class CityMap, il y a 811 noeuds (nodes = {ArrayList@3271} size = 811). Le degré du noeud 0 est de 5 (neighbors[0].length nous donne neighbor.length = 5).
 
 ## 2. `settings` — les réglages
+
+Membre de l'équipe : Rodriguez Arevalo Diego Alberto
+
 1. Où sont les valeurs par défaut ? Que se passe-t-il, pas à pas, quand on choisit `gros-bus` dans la
    fenêtre de lancement (de `ScenarioChooser` jusqu'à `Settings.from`) ?
 
--
+- Les valeurs par défaut se retrouvent dans le fichier `src/main/resources/simulation.properties`, si aucun scénario est choisit, le programme utilisera les valeurs par défauts. Quand le programme déroule, une fenêtre apparait avec le scénario défaut en premier. On peut changer ce scénario pour celle du gros-bus et cliquer lancer. Dans la méthode choose de la classe ScénarioChoose, la valeur 0 est assigné à l'answer (puisque lancer était le premier bouton et sa valeur est de 0). Il rentre ensuite dans la boucle while, le try catch et entre dans la case 0 (car answer égale à 0) et choisit le nom du scénario à partir d'une liste, en prenant les modifications du scénario dans Scénario.load. Dans la classe Scénario, la méthode withOverrides va être appelé par la méthode load pour changer les valeurs nécessaires que le scénario veut tester. Quand to les valeurs auront changé, la méthode from(properties p) va lire ces valeurs et elle convertira si nécessaire les propriétés dans le programme (la propriété qui aura changé est fleet.busCapacity qui va devenir 40). 
 
 2. Pourquoi les scénarios sont-ils lus comme des **ressources** (`getResourceAsStream`) plutôt que
    comme des fichiers ? Qu'est-ce que ça change quand on lance avec le bouton Play ?
