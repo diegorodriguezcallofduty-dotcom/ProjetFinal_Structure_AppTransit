@@ -27,7 +27,7 @@ Membre de l'équipe : Rodriguez Arevalo Diego Alberto
 4. *Expérience* : avec le débogueur, arrêtez-vous à la fin du constructeur de `CityMap` dans le
    scénario par défaut. Combien de nœuds ? Quel est le degré du nœud 0 ?
 
--
+- Avec le débogueur dans la class CityMap, il y a 811 noeuds (nodes = {ArrayList@3271} size = 811). Le degré du noeud 0 est de 5 (neighbors[0].length nous donne neighbor.length = 5).
 
 ## 2. `settings` — les réglages
 1. Où sont les valeurs par défaut ? Que se passe-t-il, pas à pas, quand on choisit `gros-bus` dans la
