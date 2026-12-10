@@ -81,7 +81,7 @@ Outils utiles dans IntelliJ : *Ctrl+B* (aller à la déclaration), *Alt+F7* (tro
 ## 8. `ui` — l'interface
 1. Pourquoi la ville est-elle dessinée **une seule fois** dans une image (`MapRenderer`) ? Que se
    passerait-il si on redessinait les 1 000 tronçons 60 fois par seconde ?
-2. Comment `SimulationPanel` rend-il le mouvement fluide alors que le moteur ne tourne qu'à 20 ticks
+2. Comment `SimulationPanel` rend-il le mouvement fluide alors que le moteur ne tourne qu'à 20 **ticks**
    par seconde ? Trouvez le calcul d'`alpha`.
 3. Qui appelle `DashboardPanel.refresh()`, sur quel thread, et à quelle fréquence ?
 4. Où afficheriez-vous une nouvelle statistique ? Suivez le chemin complet : `Metrics` →
