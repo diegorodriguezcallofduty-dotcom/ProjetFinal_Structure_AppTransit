@@ -36,15 +36,17 @@ Membre de l'équipe : Rodriguez Arevalo Diego Alberto
 1. Où sont les valeurs par défaut ? Que se passe-t-il, pas à pas, quand on choisit `gros-bus` dans la
    fenêtre de lancement (de `ScenarioChooser` jusqu'à `Settings.from`) ?
 
-- Les valeurs par défaut se retrouvent dans le fichier `src/main/resources/simulation.properties`, si aucun scénario est choisit, le programme utilisera les valeurs par défauts. Quand le programme déroule, une fenêtre apparait avec le scénario défaut en premier. On peut changer ce scénario pour celle du gros-bus et cliquer lancer. Dans la méthode choose de la classe ScénarioChoose, la valeur 0 est assigné à l'answer (puisque lancer était le premier bouton et sa valeur est de 0). Il rentre ensuite dans la boucle while, le try catch et entre dans la case 0 (car answer égale à 0) et choisit le nom du scénario à partir d'une liste, en prenant les modifications du scénario dans Scénario.load. Dans la classe Scénario, la méthode withOverrides va être appelé par la méthode load pour changer les valeurs nécessaires que le scénario veut tester. Quand to les valeurs auront changé, la méthode from(properties p) va lire ces valeurs et elle convertira si nécessaire les propriétés dans le programme (la propriété qui aura changé est fleet.busCapacity qui va devenir 40). 
+- Les valeurs par défaut se retrouvent dans le fichier `src/main/resources/simulation.properties`, si aucun scénario est choisit, le programme utilisera les valeurs par défauts. Quand le programme déroule, une fenêtre apparait avec le scénario défaut en premier. On peut changer ce scénario pour celle du gros-bus et cliquer lancer. Dans la méthode choose de la classe ScénarioChoose, la valeur 0 est assigné à answer (puisque lancer était le premier bouton et sa valeur est de 0). Il rentre ensuite dans la boucle while, le try catch et entre dans la case 0 (car answer égale à 0) et choisit le nom du scénario à partir d'une liste, en prenant les modifications du scénario dans Scénario.load. Dans la classe Scénario, la méthode withOverrides va être appelé par la méthode load pour changer les valeurs nécessaires que le scénario veut tester. Quand to les valeurs auront changé, la méthode from(properties p) va lire ces valeurs et elle regarde s'ils sont entre le minimum ou maximum requis du programme. La propriété qui aura changé est fleet.busCapacity qui va devenir 40 et elle ne peut pas être en dessous de 1 ou en haut de 100. 
 
-2. Pourquoi les scénarios sont-ils lus comme des **ressources** (`getResourceAsStream`) plutôt que
-   comme des fichiers ? Qu'est-ce que ça change quand on lance avec le bouton Play ?
+2. Pourquoi les scénarios sont-ils lus comme des **ressources** (`getResourceAsStream`) plutôt que comme des fichiers ? Qu'est-ce que ça change quand on lance avec le bouton Play ?
 
--
+- [ ] TODO - pas terminer.
+- Les scénarios sont lue comme des ressources plutôt que des fichiers, car 
 
 3. *Expérience* : créez un scénario avec `fleet.busCapacity = 0`. Que se passe-t-il ? Quelle classe
    l'a refusé, et pourquoi est-ce mieux qu'un plantage plus tard dans la simulation ?
+
+- Quand on crée un scénario avec `fleet.busCapacity = 0` et on essaye de rouler le programme avec le nouveau scénario (exploration-settings-3), une erreur apparait puisque le minimum pour `fleet.busCapacity` est égale à 1. La classe qui refuse ce scénario est Settings parce que dans la méthode from, ça vérifie si les valeurs correspondent entre le minimum (dans ce cas, c'est 1) et le maximum (dans ce cas, c'est 100). C'est meilleurs que ça plante au début, car ça nous donne une raison de pourquoi le programme n'a pas pu fonctionner.
 
 ## 3. `graph` — Dijkstra générique
 1. Expliquez le rôle de la `PriorityQueue` dans `ShortestPath.find`. Que contient chaque entrée ?
