@@ -58,7 +58,8 @@ Membre de l'équipe : Rodriguez Arevalo Diego Alberto
 
 2. Que sont les entrées « périmées » (*stale*) ? Pourquoi les ignorer plutôt que de les retirer de la file ?
 
--
+- Une entrée périmée est un chemin moins cher qui a été trouvé après son ajout dans la file. Il est meilleur de l'ignorer parce qu'un PriorityQueue de Java ne permet pas de diminuer la priorité d'un élément. De plus, si on voudrait enlever cette entrée périmée, ça nous couterait trop pour peu de gain. Par exemple, si une valeur ne vaut rien et on la rajoute dans la file, ça prendra plus de temps à parcourir toute la file pour la retirer que de juste l'ignorer cette valeur et de jamais la mettre dans la file.  
+
 
 3. `ShortestPath` ne parle jamais de bus ni d'Uber. Trouvez ses **trois** utilisations dans le projet
    et, pour chacune, dites ce qu'est un nœud et ce que coûte un pas.
