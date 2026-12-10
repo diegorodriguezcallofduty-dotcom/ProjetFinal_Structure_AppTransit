@@ -23,6 +23,17 @@ public final class TestMaps {
      *                 |
      *                 4               (cul-de-sac)
      * </pre>
+     * 
+     * Calcul à la main :
+     * 0 -> connecte à 1 (degré 1)
+     * 2 -> connecte à 1, 2 et 3 (degré 3)
+     * 3 -> connecte à 2 (degré 1)
+     * 4 -> connecte à 2 (degré 1)
+     * 
+     * Degré moyen = (1+3+1+1)/4 = 6/4 = 1.5
+     * intersection plus connecté = 2 deg 3
+     * nb cul de sac = 3 (0,3,4)
+     * 
      */
     public static CityMap street() {
         List<Node> nodes = List.of(
@@ -46,6 +57,19 @@ public final class TestMaps {
      *              |
      *              6             ligne 7 : 5 2 4 6
      * </pre>
+     * 
+     *Calcul à la main : 
+     * 0 -> connecte à 1 (deg 1)
+     * 2 -> connecte à 1,5,3,4 (deg 4)
+     * 3 -> connecte à 2 (deg 1)
+     * 4 -> connecte à 2, 6 (deg 2)
+     * 5 -> connecte à 2 (deg 1)
+     * 6 -> connecte à 4 (deg 1)
+     * 
+     * Degré moyen  = (1+4+1+2+1+1)/6 = 10/6 -> 5/3 = 1.67
+     * Intersection plus connecté = 2
+     * nb cul de sac = 4 (0, 3, 5, 6)
+     * 
      */
     public static CityMap cross() {
         List<Node> nodes = List.of(
