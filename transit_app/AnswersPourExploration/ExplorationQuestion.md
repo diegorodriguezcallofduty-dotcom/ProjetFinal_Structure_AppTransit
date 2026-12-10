@@ -21,7 +21,8 @@ Membre de l'équipe : Rodriguez Arevalo Diego Alberto
 3. Quelle est la différence entre un **arrêt**, un **arrêt de correspondance** et un **terminus** ?
    Pour chacun, quelle méthode de `CityMap` le reconnaît ?
 
--
+- Dans CityMap, un arrêt correspond à `isStop` dans la class et la différence entre les 2 autres est qu'elle relie une intersection sur laquelle au moins une ligne s'arrête. Elle retourne les nodes en ligne qui contient leur identifiant. Un arrêt de correspondance est `isTransferStop` dans la class et la différence entre les 2 autres est qu'elle est un arrêt partagé oû l'on peut changer de ligne entre 2 lignes ou plus. Elle appelle linesAt.(nodeId).size pour vérifier s'il y a 2 ou plus de ligne et elle retourne un boolean. Un terminus est `terminals` dans la class et la différence entre les 2 autres est qu'elle est le premier et dernier arrêt de chaque ligne. Elle crée un TreeSet nommer terminals qui renvoient le premier et dernier id des nœuds de chaque Busline.
+
 
 4. *Expérience* : avec le débogueur, arrêtez-vous à la fin du constructeur de `CityMap` dans le
    scénario par défaut. Combien de nœuds ? Quel est le degré du nœud 0 ?
