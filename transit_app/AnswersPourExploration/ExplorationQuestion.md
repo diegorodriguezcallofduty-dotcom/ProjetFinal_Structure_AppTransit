@@ -49,22 +49,25 @@ Membre de l'équipe : Rodriguez Arevalo Diego Alberto
 - Quand on crée un scénario avec `fleet.busCapacity = 0` et on essaye de rouler le programme avec le nouveau scénario (exploration-settings-3), une erreur apparait puisque le minimum pour `fleet.busCapacity` est égale à 1. La classe qui refuse ce scénario est Settings parce que dans la méthode from, ça vérifie si les valeurs correspondent entre le minimum (dans ce cas, c'est 1) et le maximum (dans ce cas, c'est 100). C'est meilleurs que ça plante au début, car ça nous donne une raison de pourquoi le programme n'a pas pu fonctionner.
 
 ## 3. `graph` — Dijkstra générique
+
+Membre de l'équipe : Rodriguez Arevalo Diego Alberto
+
 1. Expliquez le rôle de la `PriorityQueue` dans `ShortestPath.find`. Que contient chaque entrée ?
 
--
+- Le rôle de PriorityQueue dans `ShortestPath.find` est de trouver le prochain nœud à explorer étant toujours le moins cher/petit. Dans la méthode find, le comparateur compare les entrées du PriorityQueue et re grade qu'elle possède le "cost" le moins cher. Chaque Entrée/Entry contient un node de type générique et un cost de type double. Dans la PriorityQueue, il compare le cost de tous les nodes est les trier du plus petit aux plus grands.
 
 2. Que sont les entrées « périmées » (*stale*) ? Pourquoi les ignorer plutôt que de les retirer de la file ?
 
--
+- Une entrée périmée est un chemin moins cher qui a été trouvé après son ajout dans la file. Il est meilleur de l'ignorer parce qu'un PriorityQueue de Java ne permet pas de diminuer la priorité d'un élément. De plus, si on voudrait enlever cette entrée périmée, ça nous couterait trop pour peu de gain. Par exemple, si une valeur ne vaut rien et on la rajoute dans la file, ça prendra plus de temps à parcourir toute la file pour la retirer que de juste l'ignorer cette valeur et de jamais la mettre dans la file.  
 
-3. `ShortestPath` ne parle jamais de bus ni d'Uber. Trouvez ses **trois** utilisations dans le projet
-   et, pour chacune, dites ce qu'est un nœud et ce que coûte un pas.
 
--
+3. `ShortestPath` ne parle jamais de bus ni d'Uber. Trouvez ses **trois** utilisations dans le projet et, pour chacune, dites ce qu'est un nœud et ce que coûte un pas.
+
+- Les trois utilisations de ShortesPath dans le projet sont dans map.BusLinePlanner, dans trip.TripPlanner et dans trip.Road. Pour map.BusLinePlanner, c'est dans la méthode drawCandidate. Un nœud est une intersection et le coût d'un pas est la longueur de la route (elle devient plus cher si elle est déjà desservie). Pour trip.TripPlanner, c'est dans la méthode planByBus. Un nœud est un Boarding et un pas est les minutes de trajet ou celle d'une correspondance. Pour trip.Roads, c'est dans la méthode fastestRoute. Les nœuds valent tous les nœuds et un pas est 1 minute par tronçon/trajets par Uber.
 
 4. Quelle est la complexité de `find` en fonction du nombre de nœuds et de pas ?
 
--
+- La complexité de find en fonction de (nœuds et de pas) est d'une complexité algorithmique O((n+m) log n) où (n) est le nombre de nœuds et (m) est les nombres de pas. Tout d'abord, on parcourt la Collection sources au complet et on ajoute un Entry, plus un "cost" dans la PriorityQueue. Ces opérations apportent la complexité algorithmique à O(n log n) puisque parcourir une Collection vaut n, insérer dans un HashMap vaut 1 et ajouté dans une PriorityQueue vaut log n, ce qui donne n log n. Ensuit, on entre dans une boucle while jusqu'à que la PriorityQueue soit vide (donc on parcourt au complet une liste, ce qui nous donne (n)), on check avec deux if et on traverse une nouvelle liste avec les "steps" (donc on parcourt au complet une liste différente, ce qui nous donne (m)) et chaque fois qu'on répète cette boucle for, on passe par deux HashMap (donc O(1) pour les deux) et on repasse par la PriorityQueue (donc log n, encore). En complexité algorithmique de la méthode find devient O((n + m) log n) puisqu'on parcourt deux différentes listes (donc n + m) et on ajoute des valeurs dans le PriorityQueue (donc log n). Total : O((n + m) log n). 
 
 ## 4. `trip` — les trajets
 1. Qu'est-ce qu'un `Boarding` ? Pourquoi le nœud du graphe de recherche est-il une paire
