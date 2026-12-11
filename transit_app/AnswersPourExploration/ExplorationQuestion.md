@@ -89,7 +89,7 @@ Membre de l'équipe : Rodriguez Arevalo Diego Alberto
 
 4. Pourquoi les tarifs (`Fares`) sont-ils en **cents** dans un `long` ? Donnez un exemple d'erreur que causerait un `double`.
 
--
+- Les tarifs sont en cents dans un long, un long est bien plus grand qu'un int. De plus, on peut laisser le programme pendant plusieurs journées (dans le programme) et le nombre des tarifs pourrait arriver à la limite des int rapidement si on laisse le programme rouler à fois 16 ticks par seconde. On ne peut pas utiliser des doubles pour les cents puisqu'on ne veut pas avoir de valeur comme 100.1 cents. Le minimum pour les cents est 1 cent, appart si tu convertis un dollar du Zimbabwe.
 
 
 ## 5. `agent` — les acteurs
