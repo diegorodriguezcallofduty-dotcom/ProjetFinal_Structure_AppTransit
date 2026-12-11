@@ -70,24 +70,24 @@ Membre de l'équipe : Rodriguez Arevalo Diego Alberto
 - La complexité de find en fonction de (nœuds et de pas) est d'une complexité algorithmique O((n+m) log n) où (n) est le nombre de nœuds et (m) est les nombres de pas. Tout d'abord, on parcourt la Collection sources au complet et on ajoute un Entry, plus un "cost" dans la PriorityQueue. Ces opérations apportent la complexité algorithmique à O(n log n) puisque parcourir une Collection vaut n, insérer dans un HashMap vaut 1 et ajouté dans une PriorityQueue vaut log n, ce qui donne n log n. Ensuit, on entre dans une boucle while jusqu'à que la PriorityQueue soit vide (donc on parcourt au complet une liste, ce qui nous donne (n)), on check avec deux if et on traverse une nouvelle liste avec les "steps" (donc on parcourt au complet une liste différente, ce qui nous donne (m)) et chaque fois qu'on répète cette boucle for, on passe par deux HashMap (donc O(1) pour les deux) et on repasse par la PriorityQueue (donc log n, encore). En complexité algorithmique de la méthode find devient O((n + m) log n) puisqu'on parcourt deux différentes listes (donc n + m) et on ajoute des valeurs dans le PriorityQueue (donc log n). Total : O((n + m) log n). 
 
 ## 4. `trip` — les trajets
-1. Qu'est-ce qu'un `Boarding` ? Pourquoi le nœud du graphe de recherche est-il une paire
-   (arrêt, ligne) et pas simplement un arrêt ? Donnez un exemple où ça change le résultat.
 
--
+Membre de l'équipe : Rodriguez Arevalo Diego Alberto
+
+1. Qu'est-ce qu'un `Boarding` ? Pourquoi le nœud du graphe de recherche est-il une paire (arrêt, ligne) et pas simplement un arrêt ? Donnez un exemple où ça change le résultat. 
+
+- Un `Boarding` est un record dans BusNetwork qui possède un arrêt de stop sur une ligne (line). C'est le nœud de recherche pour les méthodes addRides dans la class BusNetwork, c'est une paire d'arrêt et de ligne puisque ça coûte moins de passer de l'une à l'autre quand ils sont une paire. Cela est plus efficace d'avoir les deux en paire, car on peut rouler jusqu'à l'arrêt suivant où changer de ligne.
 
 2. Comment `TripPlanner.toRides` transforme-t-il une suite de `Boarding` en une liste de `BusRide` ?
 
--
+- Dans la méthode toRides de la class TripPlanner, elle transforme une suite de Boarding en une liste de BusRide en comparant le path précédent et le path actuel. En effet, si la ligne actuelle n'égale pas la ligne précédente, on rajoute un Objet BusRide dans la liste rides contenant la ligne précédente, un arrêt de stop, l'arrêt de stop précédent et on refait cela pour toutes les autres rides, sauf la dernière qui se fait à l'extérieur de la boucle, puis on retourne rides.  
 
-3. Pourquoi `Ride` est-elle une interface `sealed` ? Où le projet profite-t-il du `switch` sur ses
-   deux implémentations ?
+3. Pourquoi `Ride` est-elle une interface `sealed` ? Où le projet profite-t-il du `switch` sur ses deux implémentations ?
 
--
+- Ride est une interface sealed parce qu'elle forme un sort de contrat avec les class qu'utilisent ses fonctions. l'attribut `sealed` donnait à l'interface indique que juste les class qu'on permet peuvent utiliser les fonctions dans la class Ride. Ces class étant BusRide et UberRide. Le projet profite dans le switch de la méthode view dans Snapshot pour transformer un UberRide ou BusRide en CustomerView. 
 
-4. Pourquoi les tarifs (`Fares`) sont-ils en **cents** dans un `long` ? Donnez un exemple d'erreur
-   que causerait un `double`.
+4. Pourquoi les tarifs (`Fares`) sont-ils en **cents** dans un `long` ? Donnez un exemple d'erreur que causerait un `double`.
 
--
+- Les tarifs sont en cents dans un long, un long est bien plus grand qu'un int. De plus, on peut laisser le programme pendant plusieurs journées (dans le programme) et le nombre des tarifs pourrait arriver à la limite des int rapidement si on laisse le programme rouler à fois 16 ticks par seconde. On ne peut pas utiliser des doubles pour les cents puisqu'on ne veut pas avoir de valeur comme 100.1 cents. Le minimum pour les cents est 1 cent, appart si tu convertis un dollar du Zimbabwe.
 
 
 ## 5. `agent` — les acteurs
