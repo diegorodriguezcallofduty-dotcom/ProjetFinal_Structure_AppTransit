@@ -70,22 +70,24 @@ Membre de l'équipe : Rodriguez Arevalo Diego Alberto
 - La complexité de find en fonction de (nœuds et de pas) est d'une complexité algorithmique O((n+m) log n) où (n) est le nombre de nœuds et (m) est les nombres de pas. Tout d'abord, on parcourt la Collection sources au complet et on ajoute un Entry, plus un "cost" dans la PriorityQueue. Ces opérations apportent la complexité algorithmique à O(n log n) puisque parcourir une Collection vaut n, insérer dans un HashMap vaut 1 et ajouté dans une PriorityQueue vaut log n, ce qui donne n log n. Ensuit, on entre dans une boucle while jusqu'à que la PriorityQueue soit vide (donc on parcourt au complet une liste, ce qui nous donne (n)), on check avec deux if et on traverse une nouvelle liste avec les "steps" (donc on parcourt au complet une liste différente, ce qui nous donne (m)) et chaque fois qu'on répète cette boucle for, on passe par deux HashMap (donc O(1) pour les deux) et on repasse par la PriorityQueue (donc log n, encore). En complexité algorithmique de la méthode find devient O((n + m) log n) puisqu'on parcourt deux différentes listes (donc n + m) et on ajoute des valeurs dans le PriorityQueue (donc log n). Total : O((n + m) log n). 
 
 ## 4. `trip` — les trajets
-1. Qu'est-ce qu'un `Boarding` ? Pourquoi le nœud du graphe de recherche est-il une paire
-   (arrêt, ligne) et pas simplement un arrêt ? Donnez un exemple où ça change le résultat.
 
--
+Membre de l'équipe : Rodriguez Arevalo Diego Alberto
+
+1. Qu'est-ce qu'un `Boarding` ? Pourquoi le nœud du graphe de recherche est-il une paire (arrêt, ligne) et pas simplement un arrêt ? Donnez un exemple où ça change le résultat. 
+
+
+[] TODO - PAS TERMINER
+- Un `Boarding` est un record dans BusNetwork qui possède un arrêt de stop sur une ligne (line). C'est le nœud de recherche dans la méthode toRides dans la class TripPlanner.
 
 2. Comment `TripPlanner.toRides` transforme-t-il une suite de `Boarding` en une liste de `BusRide` ?
 
 -
 
-3. Pourquoi `Ride` est-elle une interface `sealed` ? Où le projet profite-t-il du `switch` sur ses
-   deux implémentations ?
+3. Pourquoi `Ride` est-elle une interface `sealed` ? Où le projet profite-t-il du `switch` sur ses deux implémentations ?
 
--
+- Ride est une interface sealed parce qu'elle forme un sort de contrat avec les class qu'utilisent ses fonctions. l'attribut `sealed` donnait à l'interface indique que juste les class qu'on permet peuvent utiliser les fonctions dans la class Ride. Ces class étant BusRide et UberRide. Le projet profite dans le switch de la méthode view dans Snapshot pour transformer un UberRide ou BusRide en CustomerView. 
 
-4. Pourquoi les tarifs (`Fares`) sont-ils en **cents** dans un `long` ? Donnez un exemple d'erreur
-   que causerait un `double`.
+4. Pourquoi les tarifs (`Fares`) sont-ils en **cents** dans un `long` ? Donnez un exemple d'erreur que causerait un `double`.
 
 -
 
