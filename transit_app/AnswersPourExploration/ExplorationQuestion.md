@@ -75,9 +75,7 @@ Membre de l'équipe : Rodriguez Arevalo Diego Alberto
 
 1. Qu'est-ce qu'un `Boarding` ? Pourquoi le nœud du graphe de recherche est-il une paire (arrêt, ligne) et pas simplement un arrêt ? Donnez un exemple où ça change le résultat. 
 
-
-[] TODO - PAS TERMINER
-- Un `Boarding` est un record dans BusNetwork qui possède un arrêt de stop sur une ligne (line). C'est le nœud de recherche dans la méthode toRides dans la class TripPlanner.
+- Un `Boarding` est un record dans BusNetwork qui possède un arrêt de stop sur une ligne (line). C'est le nœud de recherche pour les méthodes addRides dans la class BusNetwork, c'est une paire d'arrêt et de ligne puisque ça coûte moins de passer de l'une à l'autre quand ils sont une paire. Cela est plus efficace d'avoir les deux en paire, car on peut rouler jusqu'à l'arrêt suivant où changer de ligne.
 
 2. Comment `TripPlanner.toRides` transforme-t-il une suite de `Boarding` en une liste de `BusRide` ?
 
