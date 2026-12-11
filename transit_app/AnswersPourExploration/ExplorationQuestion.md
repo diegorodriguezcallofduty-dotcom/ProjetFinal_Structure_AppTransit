@@ -81,7 +81,7 @@ Membre de l'équipe : Rodriguez Arevalo Diego Alberto
 
 2. Comment `TripPlanner.toRides` transforme-t-il une suite de `Boarding` en une liste de `BusRide` ?
 
--
+- Dans la méthode toRides de la class TripPlanner, elle transforme une suite de Boarding en une liste de BusRide en comparant le path précédent et le path actuel. En effet, si la ligne actuelle n'égale pas la ligne précédente, on rajoute un Objet BusRide dans la liste rides contenant la ligne précédente, un arrêt de stop, l'arrêt de stop précédent et on refait cela pour toutes les autres rides, sauf la dernière qui se fait à l'extérieur de la boucle, puis on retourne rides.  
 
 3. Pourquoi `Ride` est-elle une interface `sealed` ? Où le projet profite-t-il du `switch` sur ses deux implémentations ?
 
