@@ -1,13 +1,18 @@
 # Réponse pour les réponses d'Expérimentation
 
 
-## Default
+
+
+## Default 
+##### Nom du membre de l'équipe : Rodriguez Arevalo Diego Alberto
+
 
 | Scénario | Heure simulée | En attente (bus / Uber) | Bus FULL | Attente moyenne | Trajet porte-à-porte | Prix moyen d'un trajet | Rythme du moteur en ×16 |
 |----------|---------------|-------------------------|----------|-----------------|----------------------|------------------------|-------------------------|
 | defaut   | 16:00 | 36| 0  | 28.8 min| 93.3 min| 5.81$| 320 ticks/s|
 
 ### Question 
+##### Nom du membre de l'équipe : Rodriguez Arevalo Diego Alberto
 
 | Scénario | Ce qui change | Questions de discussion |
 |----------|---------------|-------------------------|
@@ -31,6 +36,7 @@
 
 
 ## plus-de-bus
+##### Nom du membre de l'équipe : Rodriguez Arevalo Diego Alberto
 
 | Scénario | Heure simulée | En attente (bus / Uber) | Bus FULL | Attente moyenne | Trajet porte-à-porte | Prix moyen d'un trajet | Rythme du moteur en ×16 |
 |----------|---------------|-------------------------|----------|-----------------|----------------------|------------------------|-------------------------|
