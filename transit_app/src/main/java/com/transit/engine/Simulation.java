@@ -45,10 +45,10 @@ public final class Simulation implements Runnable {
     private final List<Customer> customers = new ArrayList<>();
     private final BusStops busStops = new BusStops();
     private final Metrics metrics = new Metrics();
-    private final UberRequests uberRequests;
+    private final UberRequests uberRequests = new UberRequests();
     private final CustomerSpawner spawner;
-    private final EventLog eventLog = new EventLog();
 
+    private final long seed;                      // Q4
     private final int ticksPerSecond;
     private final Fares fares;
     private long tick;
@@ -58,10 +58,10 @@ public final class Simulation implements Runnable {
     private volatile Snapshot snapshot;
 
     public Simulation(CityMap map, Settings settings) {
-        Random random = new Random(settings.seed());
+        this.seed = settings.seed();              // Q4
+        Random random = new Random(seed);         // Q4
         this.ticksPerSecond = settings.ticksPerSecond();
         this.fares = Fares.of(settings.fares());
-        this.uberRequests = new UberRequests(settings.fleet().uberDispatch());
         addBuses(map, settings.fleet());
         List<Integer> intersections = map.intersectionIds();
         for (int i = 1; i <= settings.fleet().ubers(); i++) {
@@ -131,19 +131,17 @@ public final class Simulation implements Runnable {
 
         // 4. Bilan (un par un)
         // TODO Q8 (★★) : retirer les clients qui abandonnent, avec une PriorityQueue triée par échéance — voir docs/QUESTIONS.md
-        // FAIT Q11 (★★★) : vider le journal des événements (ConcurrentLinkedQueue) et garder les 10 derniers — voir docs/QUESTIONS.md
-        eventLog.drain();
-
+        // TODO Q11 (★★★) : vider le journal des événements (ConcurrentLinkedQueue) et garder les 10 derniers — voir docs/QUESTIONS.md
         customers.removeIf(c -> c.state() == Customer.State.ARRIVED);
         for (List<Ride> trip : spawner.nextTrips()) {
-            customers.add(new Customer(nextCustomerId++, trip, tick, busStops, metrics, fares,eventLog));
+            customers.add(new Customer(nextCustomerId++, trip, tick, busStops, metrics, fares));
             metrics.recordSpawn();
         }
         publishSnapshot();
     }
 
     private void publishSnapshot() {
-        snapshot = Snapshot.capture(tick, buses, ubers, customers, metrics, eventLog.recent() ,tickPeriodNanos());
+        snapshot = Snapshot.capture(tick, buses, ubers, customers, metrics, tickPeriodNanos());
     }
 
     private long tickPeriodNanos() {
@@ -153,6 +151,11 @@ public final class Simulation implements Runnable {
     public Snapshot snapshot() {
         return snapshot;
     }
+
+    /** Graine du hasard de cette simulation (même graine = même ville et mêmes arrivées). */   // Q4
+    public long seed() {                                                                          // Q4
+        return seed;                                                                              // Q4
+    }                                                                                             // Q4
 
     public Fares fares() {
         return fares;
