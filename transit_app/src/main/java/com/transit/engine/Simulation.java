@@ -12,6 +12,8 @@ import com.transit.settings.Settings;
 import com.transit.trip.Fares;
 import com.transit.trip.Ride;
 import com.transit.trip.TripPlanner;
+import java.util.Comparator;
+import java.util.PriorityQueue;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -49,6 +51,11 @@ public final class Simulation implements Runnable {
     private final CustomerSpawner spawner;
     private final EventLog eventLog = new EventLog();
 
+    private record WaitingDeadLine(Customer customer, long deadlineTick) {}
+    private final PriorityQueue<WaitingDeadLine> waitingQueue = 
+        new PriorityQueue<>(Comparator.comparingLong(WaitingDeadLine::deadlineTick));
+    private final long patienceTicks;
+
     private final int ticksPerSecond;
     private final Fares fares;
     private long tick;
@@ -62,6 +69,7 @@ public final class Simulation implements Runnable {
         this.ticksPerSecond = settings.ticksPerSecond();
         this.fares = Fares.of(settings.fares());
         this.uberRequests = new UberRequests(settings.fleet().uberDispatch());
+        this.patienceTicks = settings.customers().patienceMinutes() * 60 * this.ticksPerSecond;
         addBuses(map, settings.fleet());
         List<Integer> intersections = map.intersectionIds();
         for (int i = 1; i <= settings.fleet().ubers(); i++) {
@@ -130,7 +138,15 @@ public final class Simulation implements Runnable {
         customers.parallelStream().forEach(c -> c.boardIfPossible(tick));
 
         // 4. Bilan (un par un)
-        // TODO Q8 (★★) : retirer les clients qui abandonnent, avec une PriorityQueue triée par échéance — voir docs/QUESTIONS.md
+        // FAIT Q8 (★★) : retirer les clients qui abandonnent, avec une PriorityQueue triée par échéance — voir docs/QUESTIONS.md
+        while (!waitingQueue.isEmpty() && waitingQueue.peek().deadlineTick() <= tick) {
+            WaitingDeadLine deadlineEntry = waitingQueue.poll();
+            Customer candidateCustomer = deadlineEntry.customer();
+            if (candidateCustomer.tryGiveUp()) {
+                customers.remove(candidateCustomer);
+                metrics.recordAbandon();
+            }
+        }
         // FAIT Q11 (★★★) : vider le journal des événements (ConcurrentLinkedQueue) et garder les 10 derniers — voir docs/QUESTIONS.md
         eventLog.drain();
 

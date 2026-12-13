@@ -257,23 +257,59 @@ Dans le code :
 
 Dans engine/Simulation
 
--
+import java.util.Comparator;
+import java.util.PriorityQueue;
+
+    private record WaitingDeadLine(Customer customer, long deadlineTick) {}
+    private final PriorityQueue<WaitingDeadLine> waitingQueue = 
+        new PriorityQueue<>(Comparator.comparingLong(WaitingDeadLine::deadlineTick));
+    private final long patienceTicks;
+
+this.patienceTicks = settings.customers().patienceMinutes() * 60 * this.ticksPerSecond;
+
+        while (!waitingQueue.isEmpty() && waitingQueue.peek().deadlineTick() <= tick) {
+            WaitingDeadLine deadlineEntry = waitingQueue.poll();
+            Customer candidateCustomer = deadlineEntry.customer();
+            if (candidateCustomer.tryGiveUp()) {
+                customers.remove(candidateCustomer);
+                metrics.recordAbandon();
+            }
+        }
 
 Dans agent/Customer
 
--
+GAVE_UP
+
+    public boolean tryGiveUp() {
+        return state.compareAndSet(State.WAITING, State.GAVE_UP);
+    }
 
 Dans metrics/Metrics 
 
--
+private final LongAdder abandoned = new LongAdder();
+
+    public void recordAbandon() {
+        abandoned.increment();
+    }
+
+    public long abandoned() {
+        return abandoned.sum();
+    }
+
 
 Dans ui/StudentPanel
 
--
+long abandonedCount = snapshot.stats().abandoned();
+lines.add("Abandons : " + abandonedCount + (abandonedCount > 1 ? "clients" : "client"));
 
 Dans settings
 
--
+int patienceMinutes
+(int) keys.integer("customers.patienceMinutes", 10, 600)),
+
+Dans Snapshot
+
+ long abandoned
 
 
 Réponse ()

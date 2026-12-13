@@ -32,7 +32,8 @@ public final class Customer implements Agent {
         /** Réservé par un Uber qui est en route. */
         ASSIGNED,
         IN_TRANSIT,
-        ARRIVED
+        ARRIVED,
+        GAVE_UP
     }
 
     private final int id;
@@ -138,6 +139,10 @@ public final class Customer implements Agent {
             return false;
         }
         return state.compareAndSet(State.WAITING, State.ASSIGNED);
+    }
+
+    public boolean tryGiveUp() {
+        return state.compareAndSet(State.WAITING, State.GAVE_UP);
     }
 
     void pickedUp(long currentTick) {

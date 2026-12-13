@@ -71,7 +71,7 @@ List<Event> events, Stats stats, long publishedAtNanos, long tickPeriodNanos) {
         Stats stats = new Stats(metrics.spawned(), customers.size() - inTransit, inTransit, metrics.delivered(),
                 metrics.transfers(), metrics.averageWaitMinutes(), metrics.averageTripMinutes(), fullBuses,
                 metrics.busFares(), metrics.busRevenueCents(), metrics.uberFares(), metrics.uberRevenueCents(),
-                metrics.averageTripPriceCents(), metrics.longestWaitMinutes());
+                metrics.averageTripPriceCents(), metrics.longestWaitMinutes(), metrics.abandoned());
 
         return new Snapshot(tick, vehicles, waiting, waitingInLine, events, stats, System.nanoTime(), tickPeriodNanos);
     }
@@ -94,6 +94,6 @@ List<Event> events, Stats stats, long publishedAtNanos, long tickPeriodNanos) {
     public record Stats(long spawned, long waiting, long inTransit, long delivered, long transfers,
                         double averageWaitMinutes, double averageTripMinutes, int fullBuses,
                         long busFares, long busRevenueCents, long uberFares, long uberRevenueCents,
-                        double averageTripPriceCents, double longestWaitMinutes) {
+                        double averageTripPriceCents, double longestWaitMinutes, long abandoned) {
     }
 }
