@@ -2,10 +2,12 @@ package com.transit.ui;
 
 import com.transit.engine.Simulation;
 import com.transit.engine.Snapshot;
+import com.transit.metrics.RunLog;                                  // Q4
 
 import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
+import java.nio.file.Path;                                          // Q4
 import java.text.NumberFormat;
 import java.util.Locale;
 import java.awt.Font;
@@ -14,6 +16,7 @@ import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JLabel;
+import javax.swing.JOptionPane;                                     // Q4
 import javax.swing.JPanel;
 
 /**
@@ -23,6 +26,8 @@ import javax.swing.JPanel;
 class DashboardPanel extends JPanel {
 
     private static final int START_HOUR = 6;
+    /** Base SQLite où la séance est enregistrée (la même que celle de la carte). */      // Q4
+    private static final Path DB_FILE = Path.of("transit.db");                            // Q4
     /** Taille du tableau de bord ; plus haut que l'écran, il défile. */
     private static final int WIDTH = 300, HEIGHT = 900;
     private static final int[] SPEEDS = {1, 4, 16};
@@ -72,7 +77,9 @@ class DashboardPanel extends JPanel {
         rushHour.setAlignmentX(Component.LEFT_ALIGNMENT);
         rushHour.addActionListener(e -> simulation.spawner().setRushHour(!simulation.spawner().isRushHour()));
         add(rushHour);
-        // TODO Q4 (★) : bouton « Enregistrer la séance » qui écrit dans la table run_stats (JDBC) — voir docs/QUESTIONS.md
+        // FAIT Q4 (★) : bouton « Enregistrer la séance » qui écrit dans la table run_stats (JDBC) — voir docs/QUESTIONS.md
+        add(Box.createVerticalStrut(8));                                                  // Q4
+        add(saveButton());                                                                // Q4
         add(Box.createVerticalStrut(25));
         add(label("Clients", 12));
         add(waiting);
@@ -113,6 +120,24 @@ class DashboardPanel extends JPanel {
         row.setMaximumSize(row.getPreferredSize()); // sinon BoxLayout étirerait la rangée
         return row;
     }
+
+    /** Bouton qui enregistre un résumé de la séance dans la table run_stats. */          // Q4
+    private JButton saveButton() {                                                        // Q4
+        JButton save = new JButton("Enregistrer la séance");                              // Q4
+        save.setAlignmentX(Component.LEFT_ALIGNMENT);                                     // Q4
+        save.addActionListener(e -> saveRun());                                           // Q4
+        return save;                                                                      // Q4
+    }                                                                                     // Q4
+
+    private void saveRun() {                                                              // Q4
+        try {                                                                             // Q4
+            RunLog.save(DB_FILE, simulation.seed(), simulation.snapshot());               // Q4
+            JOptionPane.showMessageDialog(this, "Séance enregistrée dans " + DB_FILE + "."); // Q4
+        } catch (IllegalStateException ex) {                                              // Q4
+            JOptionPane.showMessageDialog(this, "Échec de l'enregistrement : " + ex.getMessage(), // Q4
+                    "Erreur", JOptionPane.ERROR_MESSAGE);                                 // Q4
+        }                                                                                 // Q4
+    }                                                                                     // Q4
 
     /**
      * Lit le dernier snapshot et met à jour chaque étiquette. Mesure aussi, une fois par seconde, le
