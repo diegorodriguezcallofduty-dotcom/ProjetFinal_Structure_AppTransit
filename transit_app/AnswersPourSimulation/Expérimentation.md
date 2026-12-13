@@ -34,14 +34,14 @@
 
 | Scénario | Heure simulée | En attente (bus / Uber) | Bus FULL | Attente moyenne | Trajet porte-à-porte | Prix moyen d'un trajet | Rythme du moteur en ×16 |
 |----------|---------------|-------------------------|----------|-----------------|----------------------|------------------------|-------------------------|
-| plus-de-bus   |  ||  | | | | |
+| plus-de-bus   |  J3 00:00| 22| 0 | 13.1 min | 64.1 min | 5.69$| 320.8 ticks/s|
 
 ### Question
 
 | Scénario | Ce qui change | Questions de discussion |
 |----------|---------------|-------------------------|
 | `plus-de-bus`| 4 bus par ligne (5 places) | Même nombre total de places que des bus de 10 : qu'est-ce qui réduit le plus l'**attente** ? Pourquoi la fréquence compte-t-elle autant que la capacité ?   |
-| `Réponse`        | ----------------------------------------------------------|                         |
+| `Réponse`        | ----------------------------------------------------------| Dans un essai comparant quatre autobus de cinq places et deux autobus de dix places, la fréquence des autobus a diminué le temps d’attente des passagers à 13,1 minutes, tandis que la capacité des autobus de dix places a fait grimper ce temps d’attente à 23,8 minutes. |
 
 
 
