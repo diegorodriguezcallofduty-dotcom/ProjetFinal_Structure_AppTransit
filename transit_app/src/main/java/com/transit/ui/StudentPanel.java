@@ -49,6 +49,8 @@ class StudentPanel extends JPanel {
 
         // TODO Q3 : taux d'occupation moyen des bus et bus le plus chargé
         // TODO Q8 : nombre de clients qui ont abandonné
+        long abandonedCount = snapshot.stats().abandoned();
+        lines.add("Abandons : " + abandonedCount + (abandonedCount > 1 ? "clients" : "client"));
         // TODO Q9 : statistiques des lignes calculées en SQL (ou dans la console)
         // TODO Q10 : nombre d'intersections dans la zone de K minutes autour de l'arrêt le plus desservi
         // FAIT Q11 : les 10 derniers événements, le plus récent en haut

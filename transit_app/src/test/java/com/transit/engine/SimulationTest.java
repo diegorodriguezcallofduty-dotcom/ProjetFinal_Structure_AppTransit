@@ -87,7 +87,7 @@ class SimulationTest {
         Snapshot.Stats stats = simulation.snapshot().stats();
         assertTrue(stats.delivered() > 0);
         assertTrue(sawFullBus, "rush hour should fill at least one bus");
-        assertEquals(stats.spawned(), stats.waiting() + stats.inTransit() + stats.delivered());
+        assertEquals(stats.spawned(), stats.waiting() + stats.inTransit() + stats.delivered() + stats.abandoned());
         int onBoard = simulation.snapshot().vehicles().stream().mapToInt(VehicleView::passengers).sum();
         assertEquals(stats.inTransit(), onBoard, "customers in transit = passengers in buses and Ubers");
     }
@@ -115,5 +115,40 @@ class SimulationTest {
         assertTrue(busyUberTicks > 0, "no Uber ever carried a customer");
         assertTrue(simulation.snapshot().waiting().stream().allMatch(c ->
                 c.mode() == CustomerView.Mode.BUS ? c.line() > 0 : c.line() == 0));
+    }
+
+    @Test
+    void customerGiveUpWhenPatienceExpiresAndBoardedDoesNot() {
+        Settings customSettings = new Settings(
+            SETTINGS.seed(),
+            SETTINGS.city(),
+            new Settings.Fleet(
+                    SETTINGS.fleet().busesPerLine(),
+                    2,
+                    0,
+                    SETTINGS.fleet().uberDispatch()),
+            new Settings.Customers(
+                SETTINGS.customers().perMinute(),
+                SETTINGS.customers().spawnEveryTicks(),
+                SETTINGS.customers().rushHourFactor(),
+                SETTINGS.customers().terminusShare(),
+                SETTINGS.customers().offNetworkShare(),
+                SETTINGS.customers().transferMinutes(),
+                10),
+            SETTINGS.fares(),
+            SETTINGS.ticksPerSecond()  
+        );
+
+        Simulation simulation = new Simulation(map, customSettings);
+        simulation.spawner().setRushHour(true);
+
+        for (int i = 0; i < 2_000; i++) {
+            simulation.tick();
+        }
+
+        Snapshot.Stats stats = simulation.snapshot().stats();
+        assertTrue(stats.abandoned() > 0, "Clients devrait abandonner si busCapacity=2 et patienceMinutes=15");
+        assertTrue(stats.delivered() > 0, "Clients qui ont embarqué avant la limite devrait etre livré");
+        assertEquals(stats.spawned(), stats.waiting() + stats.inTransit() + stats.delivered() + stats.abandoned());
     }
 }
