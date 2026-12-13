@@ -1,13 +1,18 @@
 # Réponse pour les réponses d'Expérimentation
 
 
-## Default
+
+
+## Default 
+##### Nom du membre de l'équipe : Rodriguez Arevalo Diego Alberto
+
 
 | Scénario | Heure simulée | En attente (bus / Uber) | Bus FULL | Attente moyenne | Trajet porte-à-porte | Prix moyen d'un trajet | Rythme du moteur en ×16 |
 |----------|---------------|-------------------------|----------|-----------------|----------------------|------------------------|-------------------------|
 | defaut   | 16:00 | 36| 0  | 28.8 min| 93.3 min| 5.81$| 320 ticks/s|
 
 ### Question 
+##### Nom du membre de l'équipe : Rodriguez Arevalo Diego Alberto
 
 | Scénario | Ce qui change | Questions de discussion |
 |----------|---------------|-------------------------|
@@ -31,6 +36,7 @@
 
 
 ## plus-de-bus
+##### Nom du membre de l'équipe : Rodriguez Arevalo Diego Alberto
 
 | Scénario | Heure simulée | En attente (bus / Uber) | Bus FULL | Attente moyenne | Trajet porte-à-porte | Prix moyen d'un trajet | Rythme du moteur en ×16 |
 |----------|---------------|-------------------------|----------|-----------------|----------------------|------------------------|-------------------------|
@@ -45,10 +51,17 @@
 
 
 
+# Analyse des Limites
+
+### Limite choisie : Les bus suivent un horaire implicite (aller-retour sans fin), sans régulation.
+
+Ce qu'elle cache : Les bus d'une ligne finissent par se suivre en paquet (bus bunching).
+
+Effets sur mes conclusions : Selon mes observations dans le scénario du `plus-de-bus` (inclus 4 bus dans chaque ligne), il prendrait beaucoup de temps pour que les autobus finissent par se suivre puisqu'ils vont plus ou moins la même vitesse pour tous les autobus dans la même ligne. De plus, il y a un délai quand un autobus arrive à un arrêt et cela est pour tous les autobus.
 
 
 
-
+Amélioration proposée : Je pense qu'une amélioration serait de faire des intervalles fixes puisque faire des autobus qui attend s'il est trop près du précédent terminera par faire une grande file (s'il y a beaucoup) d'autobus en train d'attendre celui devant lui. 
 
 
 
