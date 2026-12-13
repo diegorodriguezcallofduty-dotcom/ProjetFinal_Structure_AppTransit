@@ -98,7 +98,127 @@ lines.add("Ligne " + line + " : " + n + ( n > 1 ? " clients " : " client")));
 
 ## Question 4
 
--
+Nom du membre : Jose Luis Branco
+
+Code :
+
+Dans metrics/RunLog (nouvelle classe) :
+
+```java
+public final class RunLog {
+
+    private static final String CREATE_TABLE = """
+            CREATE TABLE IF NOT EXISTS run_stats (
+                id                INTEGER PRIMARY KEY AUTOINCREMENT,
+                saved_at          TEXT    NOT NULL,
+                seed              INTEGER NOT NULL,
+                simulated_minutes INTEGER NOT NULL,
+                delivered         INTEGER NOT NULL,
+                average_wait      REAL    NOT NULL,
+                revenue_cents     INTEGER NOT NULL
+            )""";
+
+    private static final String INSERT = """
+            INSERT INTO run_stats
+                (saved_at, seed, simulated_minutes, delivered, average_wait, revenue_cents)
+            VALUES (?, ?, ?, ?, ?, ?)""";
+
+    private RunLog() { }
+
+    /** Enregistre un résumé de la séance dans la table run_stats (créée au besoin). */
+    public static void save(Path dbFile, long seed, Snapshot snapshot) {
+        Snapshot.Stats stats = snapshot.stats();
+        try (Connection conn = DriverManager.getConnection("jdbc:sqlite:" + dbFile)) {
+            try (Statement st = conn.createStatement()) {
+                st.execute(CREATE_TABLE);
+            }
+            try (PreparedStatement ps = conn.prepareStatement(INSERT)) {
+                ps.setString(1, LocalDateTime.now().toString());
+                ps.setLong(2, seed);
+                ps.setLong(3, snapshot.simulatedMinutes());
+                ps.setLong(4, stats.delivered());
+                ps.setDouble(5, stats.averageWaitMinutes());
+                ps.setLong(6, stats.busRevenueCents() + stats.uberRevenueCents());
+                ps.executeUpdate();
+            }
+        } catch (SQLException e) {
+            throw new IllegalStateException("Échec de l'enregistrement de la séance", e);
+        }
+    }
+}
+```
+
+Dans engine/Simulation :
+
+```java
+private final long seed;
+
+this.seed = settings.seed();   // première ligne du constructeur
+Random random = new Random(seed);
+
+/** Graine du hasard de cette simulation (même graine = même ville et mêmes arrivées). */
+public long seed() {
+    return seed;
+}
+```
+
+Dans ui/DashboardPanel :
+
+```java
+private static final Path DB_FILE = Path.of("transit.db");
+
+// FAIT Q4 (★) : bouton « Enregistrer la séance » qui écrit dans la table run_stats (JDBC)
+add(Box.createVerticalStrut(8));
+add(saveButton());
+
+private JButton saveButton() {
+    JButton save = new JButton("Enregistrer la séance");
+    save.setAlignmentX(Component.LEFT_ALIGNMENT);
+    save.addActionListener(e -> saveRun());
+    return save;
+}
+
+private void saveRun() {
+    try {
+        RunLog.save(DB_FILE, simulation.seed(), simulation.snapshot());
+        JOptionPane.showMessageDialog(this, "Séance enregistrée dans " + DB_FILE + ".");
+    } catch (IllegalStateException ex) {
+        JOptionPane.showMessageDialog(this, "Échec de l'enregistrement : " + ex.getMessage(),
+                "Erreur", JOptionPane.ERROR_MESSAGE);
+    }
+}
+```
+
+Réponse, j'ai créé la classe RunLog dans le paquetage metrics. Sa méthode save crée la table run_stats si elle n'existe pas, puis insère une seule ligne avec un PreparedStatement dont chaque ? est rempli avec setString, setLong ou setDouble. La connexion et les requêtes sont dans des try-with-resources, donc elles se ferment toujours, même en cas d'erreur. Les recettes sont la somme des recettes des bus et des Uber, déjà en cents dans le Snapshot. J'ai aussi ajouté l'accesseur seed() à Simulation et un bouton « Enregistrer la séance » dans DashboardPanel. Le bouton lit simulation.snapshot(), qui est une référence volatile vers un record immuable : le moteur n'est donc jamais bloqué et aucun verrou n'est nécessaire. La table run_stats n'est pas dans la liste des tables supprimées par MapStore.save, donc les séances enregistrées survivent à la régénération de la carte.
+
+Enregistrer sur un clic plutôt qu'à chaque tick est préférable parce que SQLite écrit sur le disque, ce qui est lent : le faire plusieurs fois par seconde ralentirait la boucle de simulation et créerait des milliers de lignes inutiles, alors qu'un seul résumé par séance suffit pour comparer les scénarios. C'est la règle du projet : « SQLite pour le froid, la RAM pour le chaud ». Un PreparedStatement est préférable à une chaîne SQL construite avec + pour deux raisons. D'abord, la sécurité : une valeur contenant une apostrophe, comme O'Brien, casserait la requête, et une valeur malveillante pourrait injecter du SQL. Avec un ?, le pilote envoie la valeur séparément de la requête, donc elle est toujours traitée comme une donnée. Ensuite, les types : setLong, setDouble et setString convertissent correctement chaque valeur.
+
+Complexité : une insertion est en O(1) par rapport au nombre de clients, puisqu'on ne lit que les chiffres déjà calculés dans le Snapshot ; la base ne grossit que d'une ligne d'environ 50 octets par clic. Note : RunLog (metrics) importe Snapshot (engine), alors qu'engine importe déjà metrics.Metrics, ce qui crée une dépendance circulaire. L'énoncé demande cette signature ; une alternative serait de passer des valeurs simples au lieu du Snapshot.)
+
+Vérification du code avec :
+
+Cliquer deux fois sur le bouton, puis vérifier dans l'onglet Database d'IntelliJ que `SELECT * FROM run_stats` donne 2 lignes avec seed = 42. Et avec un test, dans RunLogTest.java (paquetage metrics, base temporaire @TempDir) :
+
+```java
+class RunLogTest {
+
+    @Test
+    void savingTwiceOnAFreshDatabaseCreatesTwoRows(@TempDir Path dir) throws Exception {
+        Path db = dir.resolve("transit.db");   // le fichier n'existe pas : la table doit être créée
+        Snapshot snapshot = new Simulation(TestMaps.defaultCity(), Settings.defaults()).snapshot();
+
+        RunLog.save(db, 42L, snapshot);
+        RunLog.save(db, 42L, snapshot);
+
+        try (Connection conn = DriverManager.getConnection("jdbc:sqlite:" + db);
+             Statement st = conn.createStatement();
+             ResultSet rs = st.executeQuery("SELECT COUNT(*) FROM run_stats")) {
+            rs.next();
+            assertEquals(2, rs.getInt(1));
+        }
+    }
+}
+```
 
 ## Question 5 
 
