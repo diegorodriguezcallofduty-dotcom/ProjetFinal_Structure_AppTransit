@@ -12,4 +12,44 @@
 | Scénario | Ce qui change | Questions de discussion |
 |----------|---------------|-------------------------|
 | `defaut` | La ville resserrée : bus de 5 places, 7 lignes, 5 Uber | Les files se stabilisent-elles ? Où se forment-elles : aux correspondances, aux arrêts isolés ? Pourquoi là ? |
-| `Réponse`        | ----------------------------------------------------------| De grandes files sont moins fréquentes pour les cinq ubers que pour les autobus, car les ubers peuvent aller directement vers un client, comparer à un autobus qui doivent suivre une route spécifique, aller-retour. Cela entraine des files d’attente qui peuvent atteindre jusqu’à 12 personnes attendant pour un autobus. Toutefois, tous les clients ne purent monter dans l’autobus, car sa capacité maximale était de cinq passagers, ce qui laissa des gens dans la file d’attente.                                                                                              |        
+| `Réponse`        | ----------------------------------------------------------| De grandes files sont moins fréquentes pour les cinq ubers que pour les autobus, car les ubers peuvent aller directement vers un client, comparer à un autobus qui doivent suivre une route spécifique, aller-retour. Cela entraine des files d’attente qui peuvent atteindre jusqu’à 12 personnes attendant pour un autobus. Toutefois, tous les clients ne purent monter dans l’autobus, car sa capacité maximale était de cinq passagers, ce qui laissa des gens dans la file d’attente.                                                                                |        
+
+
+
+## gros-bus
+
+| Scénario | Heure simulée | En attente (bus / Uber) | Bus FULL | Attente moyenne | Trajet porte-à-porte | Prix moyen d'un trajet | Rythme du moteur en ×16 |
+|----------|---------------|-------------------------|----------|-----------------|----------------------|------------------------|-------------------------|
+| gros-bus   | J2 12:00| 28|  0| 24.3 | 87.5 | 5.90$| 320.5 ticks/s|
+
+### Question
+
+| Scénario | Ce qui change | Questions de discussion |
+|----------|---------------|-------------------------|
+| `gros-bus`| Bus de 40 places  | Quelle est la capacité **minimale** qui stabilise la file jaune (essayez 5, 8, 12, 20) ? Que deviennent les recettes ? Un bus de 40 places à moitié vide est-il un bon investissement ?  |
+| `Réponse`        | ----------------------------------------------------------| Tout d’abord, une capacité de cinq laisse certains clients dans la file d’attente, tandis qu’une capacité de vingt est trop grande. En effet, la meilleure capacité est entre 8 et 12, car un autobus de capacité 8 permet de recuire une majorité des personnes dans une file, mais certains autobus restent pleins. Pour une capacité de 12, ce n'est pas le minimal, mais aucun autobus n’est plein après deux jours. Toute fois, les autobus de 40 places ne sont pas vraiment un bon investissement, puisqu'ils ne seront presque jamais remplis, même dans 2 journées dans la simulation. Il serait mieux de prendre les autobus de 12 capacités, puisqu'il se remplit moins vite que celle de 8.|        
+
+
+## plus-de-bus
+
+| Scénario | Heure simulée | En attente (bus / Uber) | Bus FULL | Attente moyenne | Trajet porte-à-porte | Prix moyen d'un trajet | Rythme du moteur en ×16 |
+|----------|---------------|-------------------------|----------|-----------------|----------------------|------------------------|-------------------------|
+| plus-de-bus   |  ||  | | | | |
+
+### Question
+
+| Scénario | Ce qui change | Questions de discussion |
+|----------|---------------|-------------------------|
+| `plus-de-bus`| 4 bus par ligne (5 places) | Même nombre total de places que des bus de 10 : qu'est-ce qui réduit le plus l'**attente** ? Pourquoi la fréquence compte-t-elle autant que la capacité ?   |
+| `Réponse`        | ----------------------------------------------------------|                         |
+
+
+
+
+
+
+
+
+
+
+
