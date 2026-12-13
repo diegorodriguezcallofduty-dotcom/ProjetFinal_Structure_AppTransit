@@ -6,7 +6,7 @@ Nom du membre : Alessandro D'auria
 
 Code :
 
-Dans metrics/Metrics :
+### Dans metrics/Metrics :
 
 - private final AtomicLong longestWaitTicks = new AtomicLong(0);
 - longestWaitTicks.accumulateAndGet(waitTicks, Math::max);
@@ -15,21 +15,23 @@ Dans metrics/Metrics :
     }
 
 
-Dans StudentPanel :
+### Dans StudentPanel :
 
 - lines.add(String.format("Plus longe attente : %.0f min", snapshot.stats().longestWaitMinutes()));
 
 
-Dans Snapshot : 
+### Dans Snapshot : 
 
 - Stats stats = new Stats(...**, metrics.longestWaitMinutes()**);
 - public record Stats(...**, double longestWaitMinutes**) {}
 
 
-- Réponse (Lorsque la rencontre de deux threads il y a prise d'une compétition d'ou la valeur qui est modifiée simultanément par les threads résultants avec un écrasement de mise à jour et un déchirement de lecture. L'écrasement d'une des valeurs se fait car il y a la lecture d'une et avant que la modification prennent place le deuxieme thread lit la valeur vierge donc la premiere valeur se perd. Le déchirement fait référence au long du JVM 32 bit qui sépare la lecture en deux (32 fort et 32 faible) si deux threads accedent au long simultanément. la lecture se compromise et il y aura la moitie de la nouvelle valeur et l'autre moitie sera l'ancienne resultant une valeur innexistant/valide.
+- Réponse 
+
+(Lorsque la rencontre de deux threads il y a prise d'une compétition d'ou la valeur qui est modifiée simultanément par les threads résultants avec un écrasement de mise à jour et un déchirement de lecture. L'écrasement d'une des valeurs se fait car il y a la lecture d'une et avant que la modification prennent place le deuxieme thread lit la valeur vierge donc la premiere valeur se perd. Le déchirement fait référence au long du JVM 32 bit qui sépare la lecture en deux (32 fort et 32 faible) si deux threads accedent au long simultanément. la lecture se compromise et il y aura la moitie de la nouvelle valeur et l'autre moitie sera l'ancienne resultant une valeur innexistant/valide.
 L'accumuleAndGet permet la lecture le calcul et l'écriture de facon atomique grâce au CAS. Le CAS le thread lit la value, fait le calcul et fait un vérification avec le processeur pour voir si la valeur na pas changer et si oui elle échoue et recommence avec la valeur modifié jusqu'elle réussi. Le CAS evite les erreurs avec long grace qu'elle ne permet pas l'écrasement aveugle d'une valeur et recommence si c'est le cas, elle utilise aussi 64 bit donc le déchirement n'est pas un problème. LongAdder est pour add, increment et decrement donc la fonction de comparaison Math.max ne fonctionne pas et il y a aussi pas de retour donc on ne peut pas prendre la valeur exact apres un ajout pour comparer au maximum.)
 
-- Vérification du code avec :     
+## Vérification du code avec :     
     @Test
     void longestWaitIsNeverLost() throws Exception {
         Metrics metrics = new Metrics();
@@ -106,7 +108,7 @@ Nom du membre : Alessandro D'auria
 
 Code 
 
-Dans model/CityMap :
+### Dans model/CityMap :
 
 public record GraphPortrait ( 
         double averageDegree,
@@ -146,16 +148,18 @@ public record GraphPortrait (
 
 
 
-Dans Main.java :
+### Dans Main.java :
 CityMap.GraphPortrait portrait = map.graphPortrait();
         System.out.printf("[Intersections] degré moyen : %.2f, plus connectée : %d (degré %d), culs-de-sac : %d%n",
                 portrait.averageDegree(), portrait.mostConnectedId(), portrait.maxDegree(), portrait.deadEndCount());
 
 
-- Réponse (Le bénéfice d'une liste d'adjacence est que chaque intersection se relie seulement a ces voisins et non toutes les autres intersections. Il y a aussi l'avantage de stocker seulement les voisins qui'll a alors qu'une matrice d'adjacence reserve une case pour tout cas possible, ce qui est inutile.La liste d'adjacence permet aussi un access rapide par rapport a une matrice dont la parcour est pour trouver une valeur non nulle car laplupart seront 0.
+- Réponse 
+
+(Le bénéfice d'une liste d'adjacence est que chaque intersection se relie seulement a ces voisins et non toutes les autres intersections. Il y a aussi l'avantage de stocker seulement les voisins qui'll a alors qu'une matrice d'adjacence reserve une case pour tout cas possible, ce qui est inutile.La liste d'adjacence permet aussi un access rapide par rapport a une matrice dont la parcour est pour trouver une valeur non nulle car laplupart seront 0.
 Pour le calcul la matrice d'adjacence fait 811 * 811 et se resultat * 4 donc > 2 000 000 et la conversion en Ko retourne eviron 650. Par contre, la liste d'adjacence fait 811 + 2 * 900 et se resultat * 4 qui donne environ 10 Ko donc beacoup moins.)
 
-- Vérification du code :
+### Vérification du code :
 
 CityMap.GraphPortrait portrait = map.graphPortrait();
         System.out.printf("[Intersections] degré moyen : %.2f, plus connectée : %d (degré %d), culs-de-sac : %d%n",
@@ -255,7 +259,7 @@ Nom du membre : Alessandro D'auria
 
 Dans le code : 
 
-Dans engine/Simulation
+### Dans engine/Simulation
 
 import java.util.Comparator;
 import java.util.PriorityQueue;
@@ -276,7 +280,7 @@ this.patienceTicks = settings.customers().patienceMinutes() * 60 * this.ticksPer
             }
         }
 
-Dans agent/Customer
+### Dans agent/Customer
 
 GAVE_UP
 
@@ -284,7 +288,7 @@ GAVE_UP
         return state.compareAndSet(State.WAITING, State.GAVE_UP);
     }
 
-Dans metrics/Metrics 
+### Dans metrics/Metrics 
 
 private final LongAdder abandoned = new LongAdder();
 
@@ -297,27 +301,64 @@ private final LongAdder abandoned = new LongAdder();
     }
 
 
-Dans ui/StudentPanel
+### Dans ui/StudentPanel
 
 long abandonedCount = snapshot.stats().abandoned();
 lines.add("Abandons : " + abandonedCount + (abandonedCount > 1 ? "clients" : "client"));
 
-Dans settings
+### Dans settings
 
 int patienceMinutes
 (int) keys.integer("customers.patienceMinutes", 10, 600)),
 
-Dans Snapshot
+### Dans Snapshot
 
  long abandoned
 
 
-Réponse ()
+- Réponse 
+
+(Avec le PriorityQueue tu regarde seulement la tête avec peek et pour les clients expirer on utilise poll. On a la complexité de O(1) pour peek et O(log n) pour poll. Par rapport au parcours de tous les clients on a une complexite de 0(n) qui prends plus de temps que log n en parcourant tout dependant de la taille. Le client se fait laisser dans la file et lorsque son écheace arrive s'il était déja monté il ne doit pas et ne peut pas abandonner puisque on la déja pris. On l'ignore.)
 
 
-Vérification du code :
+### Vérification du code :
 
--
+@Test
+    void customerGiveUpWhenPatienceExpiresAndBoardedDoesNot() {
+        Settings customSettings = new Settings(
+            SETTINGS.seed(),
+            SETTINGS.city(),
+            new Settings.Fleet(
+                    SETTINGS.fleet().busesPerLine(),
+                    2,
+                    0,
+                    SETTINGS.fleet().uberDispatch()),
+            new Settings.Customers(
+                SETTINGS.customers().perMinute(),
+                SETTINGS.customers().spawnEveryTicks(),
+                SETTINGS.customers().rushHourFactor(),
+                SETTINGS.customers().terminusShare(),
+                SETTINGS.customers().offNetworkShare(),
+                SETTINGS.customers().transferMinutes(),
+                10),
+            SETTINGS.fares(),
+            SETTINGS.ticksPerSecond()  
+        );
+
+        Simulation simulation = new Simulation(map, customSettings);
+        simulation.spawner().setRushHour(true);
+
+        for (int i = 0; i < 2_000; i++) {
+            simulation.tick();
+        }
+
+        Snapshot.Stats stats = simulation.snapshot().stats();
+        assertTrue(stats.abandoned() > 0, "Clients devrait abandonner si busCapacity=2 et patienceMinutes=15");
+        assertTrue(stats.delivered() > 0, "Customers who boarded before the deadline should be delivered");
+        assertEquals(stats.spawned(), stats.waiting() + stats.inTransit() + stats.delivered() + stats.abandoned());
+    }
+}
+
 
 ## Question 9 
 

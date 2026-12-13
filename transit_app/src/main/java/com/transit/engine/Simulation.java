@@ -8,6 +8,7 @@ import com.transit.agent.UberRequests;
 import com.transit.metrics.Metrics;
 import com.transit.model.BusLine;
 import com.transit.model.CityMap;
+import com.transit.model.Time;
 import com.transit.settings.Settings;
 import com.transit.trip.Fares;
 import com.transit.trip.Ride;
@@ -69,7 +70,7 @@ public final class Simulation implements Runnable {
         this.ticksPerSecond = settings.ticksPerSecond();
         this.fares = Fares.of(settings.fares());
         this.uberRequests = new UberRequests(settings.fleet().uberDispatch());
-        this.patienceTicks = settings.customers().patienceMinutes() * 60 * this.ticksPerSecond;
+        this.patienceTicks = (long) settings.customers().patienceMinutes() * Time.TICKS_PER_SIM_MINUTE;
         addBuses(map, settings.fleet());
         List<Integer> intersections = map.intersectionIds();
         for (int i = 1; i <= settings.fleet().ubers(); i++) {
@@ -152,7 +153,9 @@ public final class Simulation implements Runnable {
 
         customers.removeIf(c -> c.state() == Customer.State.ARRIVED);
         for (List<Ride> trip : spawner.nextTrips()) {
-            customers.add(new Customer(nextCustomerId++, trip, tick, busStops, metrics, fares,eventLog));
+            Customer customer = new Customer(nextCustomerId++, trip, tick, busStops, metrics, fares,eventLog);
+            customers.add(customer);
+            waitingQueue.offer(new WaitingDeadLine(customer, tick + patienceTicks));
             metrics.recordSpawn();
         }
         publishSnapshot();
