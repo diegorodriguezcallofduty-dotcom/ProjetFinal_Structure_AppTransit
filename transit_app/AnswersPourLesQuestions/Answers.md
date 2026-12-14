@@ -371,7 +371,66 @@ dans UberRequestsTest.java
 
 ## Question 7
 
--
+## Question 7
+
+Nom du membre : Jose Luis Branco
+
+Code :
+
+Dans trip/TripPlanner :
+
+```java
+/** Clé du cache : un arrêt de départ et un arrêt d'arrivée. */
+private record StopPair(int origin, int destination) {
+}
+
+/** Itinéraires déjà calculés. Le réseau est immuable, donc un résultat mémorisé ne devient jamais périmé. */
+private final Map<StopPair, List<BusRide>> cache = new HashMap<>();
+
+// FAIT Q7 (★★) : mémoriser les itinéraires déjà calculés (cache HashMap)
+public List<BusRide> planByBus(int origin, int destination) {
+    if (origin == destination || !map.isStop(origin) || !map.isStop(destination)) {
+        return List.of();
+    }
+    return cache.computeIfAbsent(new StopPair(origin, destination), key -> computeByBus(origin, destination));
+}
+
+/** Lance Dijkstra. Appelée seulement quand le trajet n'est pas encore dans le cache. */
+private List<BusRide> computeByBus(int origin, int destination) {
+    return ShortestPath.find(graph.boardingsAt(origin), b -> b.stop() == destination, graph::steps)
+            .map(path -> List.copyOf(toRides(path.nodes())))
+            .orElse(List.of());
+}
+```
+
+Réponse (Pour la question 7, j'ai ajouté un cache dans TripPlanner : une Map<StopPair, List<BusRide>> (un HashMap), où StopPair est un record (origin, destination). Un record a déjà un bon equals et hashCode, contrairement à un int[] dont l'equals compare les adresses. Dans planByBus, computeIfAbsent renvoie le trajet mémorisé s'il existe, sinon il lance Dijkstra une seule fois, mémorise le résultat et le renvoie. La liste est copiée avec List.copyOf, donc elle reste immuable et plusieurs clients peuvent la partager.
+
+Il y a au maximum 51 × 51 = 2 601 paires, soit quelques centaines de Ko. Un accès au cache coûte O(1) en moyenne ; un échec coûte un Dijkstra, soit O((V + E) log V). Le cache n'a pas besoin d'être thread-safe : planByBus n'est appelée que par CustomerSpawner.nextTrips(), sur le thread du moteur, dans la phase de bilan. Gain sur 10 000 appels
+
+Vérification du code avec :
+
+Dans TripPlannerTest.java, et les tests existants de TripPlannerTest restent verts :
+
+```java
+@Test
+void secondCallForTheSameStopsReturnsTheCachedImmutableTrip() {
+    TripPlanner planner = new TripPlanner(TestMaps.cross(), 5);
+
+    List<BusRide> first = planner.planByBus(0, 6);   // ligne 5 puis ligne 7, correspondance à l'arrêt 2
+    List<BusRide> second = planner.planByBus(0, 6);
+
+    assertFalse(first.isEmpty());
+    assertEquals(first, second);
+    assertSame(first, second);   // même objet : Dijkstra n'est pas relancé
+    assertThrows(UnsupportedOperationException.class, () -> second.add(new BusRide(5, 0, 2)));
+}
+
+@Test
+void samePairIsNeverCachedAsATrip() {
+    TripPlanner planner = new TripPlanner(TestMaps.cross(), 5);
+    assertTrue(planner.planByBus(2, 2).isEmpty());   // cas limite : même arrêt
+}
+```
 
 ## Question 8
 
