@@ -8,30 +8,37 @@ Code :
 
 ### Dans metrics/Metrics :
 
-- private final AtomicLong longestWaitTicks = new AtomicLong(0);
-- longestWaitTicks.accumulateAndGet(waitTicks, Math::max);
-- public double longestWaitMinutes() {
+```java
+private final AtomicLong longestWaitTicks = new AtomicLong(0);
+longestWaitTicks.accumulateAndGet(waitTicks, Math::max);
+public double longestWaitMinutes() {
         return Time.ticksToMinutes(longestWaitTicks.get());
     }
+```
 
 
 ### Dans StudentPanel :
 
-- lines.add(String.format("Plus longe attente : %.0f min", snapshot.stats().longestWaitMinutes()));
 
+```java
+lines.add(String.format("Plus longe attente : %.0f min", snapshot.stats().longestWaitMinutes()));
+```
 
 ### Dans Snapshot : 
 
-- Stats stats = new Stats(...**, metrics.longestWaitMinutes()**);
-- public record Stats(...**, double longestWaitMinutes**) {}
-
+```java
+Stats stats = new Stats(...**, metrics.longestWaitMinutes()**);
+public record Stats(...**, double longestWaitMinutes**) {}
+```
 
 - Réponse 
 
 (Lorsque la rencontre de deux threads il y a prise d'une compétition d'ou la valeur qui est modifiée simultanément par les threads résultants avec un écrasement de mise à jour et un déchirement de lecture. L'écrasement d'une des valeurs se fait car il y a la lecture d'une et avant que la modification prennent place le deuxieme thread lit la valeur vierge donc la premiere valeur se perd. Le déchirement fait référence au long du JVM 32 bit qui sépare la lecture en deux (32 fort et 32 faible) si deux threads accedent au long simultanément. la lecture se compromise et il y aura la moitie de la nouvelle valeur et l'autre moitie sera l'ancienne resultant une valeur innexistant/valide.
 L'accumuleAndGet permet la lecture le calcul et l'écriture de facon atomique grâce au CAS. Le CAS le thread lit la value, fait le calcul et fait un vérification avec le processeur pour voir si la valeur na pas changer et si oui elle échoue et recommence avec la valeur modifié jusqu'elle réussi. Le CAS evite les erreurs avec long grace qu'elle ne permet pas l'écrasement aveugle d'une valeur et recommence si c'est le cas, elle utilise aussi 64 bit donc le déchirement n'est pas un problème. LongAdder est pour add, increment et decrement donc la fonction de comparaison Math.max ne fonctionne pas et il y a aussi pas de retour donc on ne peut pas prendre la valeur exact apres un ajout pour comparer au maximum.)
 
-## Vérification du code avec :     
+## Vérification du code avec : 
+
+```java
     @Test
     void longestWaitIsNeverLost() throws Exception {
         Metrics metrics = new Metrics();
@@ -56,6 +63,7 @@ L'accumuleAndGet permet la lecture le calcul et l'écriture de facon atomique gr
 
         assertEquals(Time.ticksToMinutes(999_999L), metrics.longestWaitMinutes(), 1e-12);
     }
+```
 
 
 ## Question 2
@@ -230,6 +238,8 @@ Code
 
 ### Dans model/CityMap :
 
+
+```java
 public record GraphPortrait ( 
         double averageDegree,
         int mostConnectedId,
@@ -265,14 +275,16 @@ public record GraphPortrait (
             return new GraphPortrait(averageDegree, mostConnectedId, maxDegree, deadEndCount);
 
     }
-
+```
 
 
 ### Dans Main.java :
+
+```java
 CityMap.GraphPortrait portrait = map.graphPortrait();
         System.out.printf("[Intersections] degré moyen : %.2f, plus connectée : %d (degré %d), culs-de-sac : %d%n",
                 portrait.averageDegree(), portrait.mostConnectedId(), portrait.maxDegree(), portrait.deadEndCount());
-
+```
 
 - Réponse 
 
@@ -381,6 +393,7 @@ Dans le code :
 
 ### Dans engine/Simulation
 
+```java
 import java.util.Comparator;
 import java.util.PriorityQueue;
 
@@ -399,17 +412,22 @@ this.patienceTicks = settings.customers().patienceMinutes() * 60 * this.ticksPer
                 metrics.recordAbandon();
             }
         }
+```
 
 ### Dans agent/Customer
 
+
+```java
 GAVE_UP
 
     public boolean tryGiveUp() {
         return state.compareAndSet(State.WAITING, State.GAVE_UP);
     }
+```
 
-### Dans metrics/Metrics 
+#### Dans metrics/Metrics 
 
+```java
 private final LongAdder abandoned = new LongAdder();
 
     public void recordAbandon() {
@@ -419,22 +437,27 @@ private final LongAdder abandoned = new LongAdder();
     public long abandoned() {
         return abandoned.sum();
     }
+```
 
 
-### Dans ui/StudentPanel
+#### Dans ui/StudentPanel
 
+```java
 long abandonedCount = snapshot.stats().abandoned();
 lines.add("Abandons : " + abandonedCount + (abandonedCount > 1 ? "clients" : "client"));
+```
 
-### Dans settings
+#### Dans settings
 
+```java
 int patienceMinutes
 (int) keys.integer("customers.patienceMinutes", 10, 600)),
+```
 
-### Dans Snapshot
-
+#### Dans Snapshot
+```java
  long abandoned
-
+```
 
 - Réponse 
 
@@ -443,6 +466,7 @@ int patienceMinutes
 
 ### Vérification du code :
 
+```java
 @Test
     void customerGiveUpWhenPatienceExpiresAndBoardedDoesNot() {
         Settings customSettings = new Settings(
@@ -478,7 +502,7 @@ int patienceMinutes
         assertEquals(stats.spawned(), stats.waiting() + stats.inTransit() + stats.delivered() + stats.abandoned());
     }
 }
-
+```
 
 ## Question 9 
 
@@ -622,7 +646,110 @@ Dans la class test : EventLogTest.java ou en roulant le programme.
 
 ## Question 12 
 
--
+- nom du membre : Alessandro D'auria
+
+### Dans Simulation.java
+
+```java
+private final Dispatcher dispatcher;
+this.dispatcher = new Dispatcher(map);
+dispatcher.dispatch(ubers, customers);
+```
+
+### Dans Dispatcher.java
+
+```java
+package com.transit.engine;
+
+import com.transit.agent.Customer;
+import com.transit.agent.Uber;
+import com.transit.model.CityMap;
+import com.transit.model.Node;
+import com.transit.trip.UberRide;
+
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.PriorityQueue;
+import java.util.Set;
+
+public final class Dispatcher {
+    
+    private static final int K_NEAREST = 10;
+
+    private record Pairing(Uber uber, Customer customer, double distance) {}
+
+    private final CityMap map;
+
+    public Dispatcher(CityMap map) {
+        this.map = map;
+    }
+
+    public void dispatch(List<Uber> ubers, List<Customer> customers) {
+        List<Customer> waitingCustomers = customers.stream()
+        .filter(customer -> customer.state() == Customer.State.WAITING && customer.currentRide() instanceof UberRide)
+        .toList();
+
+        if (waitingCustomers.isEmpty()) {
+            return;
+        }
+
+        PriorityQueue<Pairing> queue = new PriorityQueue<>(Comparator.comparingDouble(Pairing::distance));
+
+        for (Uber uber : ubers) {
+            if (!uber.isFree()) {
+                continue;
+            }
+            Node uberNode = map.node(uber.targetNode());
+            waitingCustomers.stream()
+                .map(customer -> new Pairing(uber, customer, uberNode.distanceTo(map.node(customer.currentRide().from()))))
+                .sorted(Comparator.comparingDouble(Pairing::distance))
+                .limit(K_NEAREST)
+                .forEach(queue::offer);
+        }
+
+        Set<Uber> assignedUbers = new HashSet<>();
+        Set<Customer> assignedCustomers = new HashSet<>();
+
+        while (!queue.isEmpty()) {
+            Pairing pairing = queue.poll();
+            if (assignedUbers.contains(pairing.uber()) || assignedCustomers.contains(pairing.customer())) {
+                continue;
+            }
+            if (pairing.customer().tryClaim()) {
+                assignedUbers.add(pairing.uber());
+                assignedCustomers.add(pairing.customer());
+                pairing.uber().assign(pairing.customer());
+            }
+        }
+    }
+
+}
+```
+
+### Dans Uber.java
+
+```java
+
+    Supprimation de :
+
+    if (customer == null) {
+        claimRequest();
+    }
+
+    public int targetNode() {
+        return movement.targetNode();
+    }
+
+    private void assign(Customer c) -> **public** void assign(Customer c)
+```
+
+- Réponse ()
+
+### Vérification du code :
+
+
 
 ## Question 13 
 
