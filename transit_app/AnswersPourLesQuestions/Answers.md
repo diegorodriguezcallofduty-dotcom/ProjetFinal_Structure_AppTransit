@@ -541,7 +541,91 @@ int patienceMinutes
 
 ## Question 9 
 
--
+## Question 9
+
+Nom du membre : Jose Luis Branco
+
+Code :
+
+Dans map/CityReport (nouvelle classe) :
+
+```java
+private static final String STOPS_PER_LINE = """
+        SELECT bln.line, COUNT(*) AS stops
+        FROM bus_line_nodes bln JOIN nodes n ON n.id = bln.node
+        WHERE n.type = 'INTERSECTION'
+        GROUP BY bln.line
+        ORDER BY stops DESC, bln.line ASC""";
+
+private static final String LONGEST_LINE = """
+        SELECT line, COUNT(*) AS nodes
+        FROM bus_line_nodes
+        GROUP BY line
+        ORDER BY nodes DESC, line ASC
+        LIMIT 1""";
+
+public record LineStops(int line, int stops) { }
+public record LineLength(int line, int nodes) { }
+
+public static List<LineStops> stopsPerLine(Path dbFile) {
+    List<LineStops> result = new ArrayList<>();
+    try (Connection conn = DriverManager.getConnection("jdbc:sqlite:" + dbFile);
+         Statement st = conn.createStatement();
+         ResultSet rs = st.executeQuery(STOPS_PER_LINE)) {
+        while (rs.next()) {
+            result.add(new LineStops(rs.getInt("line"), rs.getInt("stops")));
+        }
+    } catch (SQLException e) {
+        throw new IllegalStateException("Cannot read line statistics from " + dbFile, e);
+    }
+    return result;
+}
+
+public static Optional<LineLength> longestLine(Path dbFile) {
+    try (Connection conn = DriverManager.getConnection("jdbc:sqlite:" + dbFile);
+         Statement st = conn.createStatement();
+         ResultSet rs = st.executeQuery(LONGEST_LINE)) {
+        return rs.next()
+                ? Optional.of(new LineLength(rs.getInt("line"), rs.getInt("nodes")))
+                : Optional.empty();
+    } catch (SQLException e) {
+        throw new IllegalStateException("Cannot read line statistics from " + dbFile, e);
+    }
+}
+```
+
+Dans Main.java, après la ligne `[Carte]` :
+
+```java
+// FAIT Q9 (★★) : statistiques des lignes calculées en SQL sur transit.db
+CityReport.stopsPerLine(DB_FILE).forEach(l ->
+        System.out.printf("[Lignes] ligne %d : %d arrêts%n", l.line(), l.stops()));
+CityReport.longestLine(DB_FILE).ifPresent(l ->
+        System.out.printf("[Lignes] la plus longue : ligne %d (%d nœuds)%n", l.line(), l.nodes()));
+```
+
+Réponse (Pour la question 9, j'ai créé la classe CityReport dans le paquetage map. Elle exécute deux requêtes SQL une seule fois, au démarrage, après MapStore.loadOrGenerate : la première donne le nombre d'arrêts de chaque ligne, la seconde donne la ligne la plus longue en nombre de nœuds. Chaque ligne du ResultSet devient un petit record Java (LineStops, LineLength) affiché dans la console, et la connexion, la requête et le ResultSet sont dans un try-with-resources.
+
+La jointure est nécessaire parce que bus_line_nodes ne contient que des identifiants de nœuds : savoir si un nœud est un arrêt (INTERSECTION) ou un point de route (ROAD_POINT) n'est écrit que dans nodes.type. Sans la jointure, on compterait aussi les points de route (la ligne 5 de TestMaps.cross() afficherait 4 au lieu de 3). Le GROUP BY fait un groupe par ligne de bus et COUNT(*) compte les lignes de chaque groupe. Dans la seconde requête, j'ai ajouté line ASC pour départager les égalités, car sur TestMaps.cross() les deux lignes ont 4 nœuds.
+
+Le SQL est préférable à Java ici : la base fait le comptage, le tri et le LIMIT près des données, et Java ne reçoit que quelques lignes au lieu de relire toute la table. C'est un parcours de la table, donc O(N), plus un tri d'au plus 20 lignes.)
+
+Vérification du code avec :
+
+Le nombre de lignes affichées dans la console est égal au nombre de lignes de bus de la carte. Dans CityReportTest.java (paquetage map, base temporaire @TempDir) :
+
+```java
+@Test
+void crossLinesHaveThreeAndFourStops(@TempDir Path dir) throws Exception {
+    Path db = dir.resolve("transit.db");
+    saveMap(db, TestMaps.cross());
+
+    Map<Integer, Integer> stops = new HashMap<>();
+    CityReport.stopsPerLine(db).forEach(l -> stops.put(l.line(), l.stops()));
+
+    assertEquals(Map.of(5, 3, 7, 4), stops);
+}
+```
 
 ## Question 10
 
