@@ -7,6 +7,7 @@ import com.transit.settings.Settings;
 import com.transit.ui.MainWindow;
 import com.transit.ui.ScenarioChooser;
 import com.transit.ui.ScenarioChooser.Choice;
+import com.transit.map.CityReport;
 
 import javax.swing.SwingUtilities;
 import java.io.IOException;
