@@ -667,9 +667,137 @@ void crossLinesHaveThreeAndFourStops(@TempDir Path dir) throws Exception {
 
 ## Question 10
 
--
+Nom : Rodriguez Arevalo Diego Alberto
+
+### Code
+
+#### Dans ServiceArea
+
+        
+public record ServiceArea(int center, int minutes, Set<Integer> intersections) {
+
+    /**
+     * La zone desservie autour de l'arrêt le plus desservi : les intersections à {@code minutes}
+     * tronçons ou moins (un tronçon = une minute simulée), trouvées par un parcours en largeur (BFS).
+     *
+     * @param center        l'arrêt desservi par le plus de lignes
+     * @param minutes       le rayon de la zone, en tronçons
+     * @param intersections les intersections de la zone, le centre inclus
+     */
+
+    private static final int UNREACHED = -1;
+    public static final int DEFAULT_MINUTES = 10;
+
+
+    public static int[] distancesFrom(CityMap map, int start){
+        int[] distance = new int[map.nodeCount()];
+        Arrays.fill(distance, UNREACHED);
+
+        Deque<Integer> deque = new ArrayDeque<>();
+
+        distance[start] = 0;
+        deque.addLast(start);
+
+        while(!deque.isEmpty()){
+            int node = deque.pollFirst();
+            for(int next : map.neighbors(node)) {
+                if(distance[next] == UNREACHED) {
+                    distance[next] = distance[node] + 1;
+                    deque.addLast(next);
+                }
+            }
+        }
+
+        return distance;
+    }
+
+    private static int busiestStop(CityMap map){
+        int best = -1;
+        for(int id : map.intersectionIds()) {
+            if(map.isStop(id) && (best == -1 || map.linesAt(id).size() > map.linesAt(best).size())) {
+            best = id;
+            }
+
+        }
+        return best;
+    }
+
+
+    public static ServiceArea around(CityMap map, int minutes) {
+        int center = busiestStop(map);
+        int[] distances = distancesFrom(map, center);
+        Set<Integer> reached = new TreeSet<>();
+        for (int id : map.intersectionIds()) {
+            if (distances[id] != UNREACHED && distances[id] <= minutes) {
+                reached.add(id);
+            }
+        }
+        return new ServiceArea(center, minutes, Set.copyOf(reached));
+    }
+
+}
+
+#### Simulation
+
+    private final ServiceArea serviceArea;
+    public Simulation(CityMap map, Settings settings) {
+        ...
+        this.serviceArea = ServiceArea.around(map, ServiceArea.DEFAULT_MINUTES);
+        ...
+    }
+        public ServiceArea serviceArea() { return serviceArea;}
+
+#### StudentPanel
+
+    private final ServiceArea serviceArea;
+    StudentPanel(ServiceArea serviceArea) {
+        this.serviceArea = serviceArea;
+        ...
+    }
+
+    int count = serviceArea.intersections().size();
+        lines.add("Zone de " + serviceArea.minutes() + " min autour de l'arrêt " + serviceArea.center()
+                + " : " + count + (count > 1 ? " intersections" : " intersection"));
+
+#### Palette
+        static final Color SERVICE_AREA = new Color(0, 200, 255, 90);
+
+#### Dashboard
+
+        private static final int WIDTH = 300, HEIGHT = 1500;
+        private final StudentPanel student;
+
+        this.student = new StudentPanel(simulation.serviceArea());
+
+#### MapRenderer
+
+    private final Set<Integer> serviceArea;
+ 
+    MapRenderer(CityMap map, Map<Integer, Color> lineColors) {
+        ...
+        this.serviceArea = ServiceArea.around(map, ServiceArea.DEFAULT_MINUTES).intersections();
+    }
+     private void drawStops(Graphics2D g) {
+            ...
+            if (serviceArea.contains(id)) {
+                fillCircle(g, n, 14, Palette.SERVICE_AREA);   // halo sous l'arrêt
+            }
+            ...
+    }
+
+
+### Explication
+Pour faire la question 10, j'ai créé une nouvelle class qui contient des méthodes. La méthode busiestStop qui choisie le point de départ, la méthode distancesFrom qui mesure la distance du départ vers les autres arrêts et la méthode around qui utilise les autres méthodes et elle retourne le résultat. Dans Simultaion.java, on initialise les valeurs pour qu'on puisse les afficher dans la simulation et sur le StudentPanel. Les autres class servent à rendre plus visible les arrêts que la class ServiceArea retourne. La fille nous donne les nœuds dans l'ordre de distance parce qu'on utilise un dequeu en forme de first in, first out. La complexité algorithmique est de O(n + e) parce que chaque nœud entre 2 fois dans une fille et sort une fois.
+
+
+### Vérification
+
+Dans la classe ServiceAreaTest
+
 
 ## Question 11
+
+nom : Rodriguez Arevalo Diego Alberto
 
 ### Code
 

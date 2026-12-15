@@ -24,7 +24,7 @@ class DashboardPanel extends JPanel {
 
     private static final int START_HOUR = 6;
     /** Taille du tableau de bord ; plus haut que l'écran, il défile. */
-    private static final int WIDTH = 300, HEIGHT = 900;
+    private static final int WIDTH = 300, HEIGHT = 1500;
     private static final int[] SPEEDS = {1, 4, 16};
 
     private final Simulation simulation;
@@ -43,7 +43,7 @@ class DashboardPanel extends JPanel {
     private final FleetPanel fleet = new FleetPanel();
     private final FaresSection fares;
     private final UberQueuePanel uberQueue = new UberQueuePanel();
-    private final StudentPanel student = new StudentPanel();
+    private final StudentPanel student;
 
     private long lastTick;
     private long lastMeasureNanos = System.nanoTime();
@@ -52,6 +52,7 @@ class DashboardPanel extends JPanel {
     DashboardPanel(Simulation simulation) {
         this.simulation = simulation;
         this.fares = new FaresSection(simulation.fares());
+        this.student = new StudentPanel(simulation.serviceArea());
         setPreferredSize(new Dimension(WIDTH, HEIGHT));
         setBackground(Palette.PANEL);
         setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));

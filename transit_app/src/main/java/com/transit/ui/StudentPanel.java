@@ -1,6 +1,7 @@
 package com.transit.ui;
 
 import com.transit.engine.Snapshot;
+import com.transit.trip.ServiceArea;
 
 import javax.swing.BorderFactory;
 import javax.swing.BoxLayout;
@@ -29,8 +30,10 @@ class StudentPanel extends JPanel {
             + "Voir docs/QUESTIONS.md et les TODO Q1 à Q15 dans le code.";
 
     private final List<JLabel> labels = new ArrayList<>();
+    private final ServiceArea serviceArea;
 
-    StudentPanel() {
+    StudentPanel(ServiceArea serviceArea) {
+        this.serviceArea = serviceArea;
         setBackground(Palette.BACKGROUND);
         setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
         setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -54,7 +57,10 @@ class StudentPanel extends JPanel {
         long abandonedCount = snapshot.stats().abandoned();
         lines.add("Abandons : " + abandonedCount + (abandonedCount > 1 ? "clients" : "client"));
         // TODO Q9 : statistiques des lignes calculées en SQL (ou dans la console)
-        // TODO Q10 : nombre d'intersections dans la zone de K minutes autour de l'arrêt le plus desservi
+        // FAIT Q10 : zone de K minutes autour de l'arrêt le plus desservi
+        int count = serviceArea.intersections().size();
+        lines.add("Zone de " + serviceArea.minutes() + " min autour de l'arrêt " + serviceArea.center()
+                + " : " + count + (count > 1 ? " intersections" : " intersection"));
         // FAIT Q11 : les 10 derniers événements, le plus récent en haut
         if(!snapshot.events().isEmpty()) {
             lines.add("Dernier événements :");
