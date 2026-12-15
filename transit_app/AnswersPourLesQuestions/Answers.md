@@ -62,28 +62,28 @@ L'accumuleAndGet permet la lecture le calcul et l'écriture de facon atomique gr
 
 Nom du membre : Rodriguez Arevalo Diego Alberto
 
-Code :
+### Code :
 
-Dans le SnapShot :
-- waitingInLine = Map.copyOf(waitingInLine);
-- List<CustomerView> waiting = new ArrayList<>();
-  **Map<Integer, Integer> waitingInLine = new HashMap<>();**
-  long inTransit = 0;
-  for (Customer c : customers) {
-  if (c.isWaiting()) {
-  **CustomerView v = view(c);**
-  **waiting.add(v);**
-  **if(v.mode() == CustomerView.Mode.BUS){
-  waitingInLine.merge(v.line(), 1, Integer::sum);
-  }**
-  } else if (c.state() == Customer.State.IN_TRANSIT) {
-  inTransit++;
-  }
-  }
+#### Dans le SnapShot :
+        waitingInLine = Map.copyOf(waitingInLine);
+        List<CustomerView> waiting = new ArrayList<>();
+        **Map<Integer, Integer> waitingInLine = new HashMap<>();**
+        long inTransit = 0;
+        for (Customer c : customers) {
+        if (c.isWaiting()) {
+        **CustomerView v = view(c);**
+        **waiting.add(v);**
+        **if(v.mode() == CustomerView.Mode.BUS){
+        waitingInLine.merge(v.line(), 1, Integer::sum);
+        }**
+        } else if (c.state() == Customer.State.IN_TRANSIT) {
+        inTransit++;
+        }
+        }
 
-Dans le StudentPanel : 
-new TreeMap<>(snapshot.waitingInLine()).forEach((line, n) ->
-lines.add("Ligne " + line + " : " + n + ( n > 1 ? " clients " : " client")));
+#### Dans le StudentPanel : 
+        new TreeMap<>(snapshot.waitingInLine()).forEach((line, n) ->
+        lines.add("Ligne " + line + " : " + n + ( n > 1 ? " clients " : " client")));
 
 
 -  Pour faire un seul parcours dans le Threads du moteur, j’avais décidé de la faire le code de la question 2 dans la boucle forEach pour ne pas devoir refaire un autre parcours de la liste des Customers. Les structures de données utilisées dans le deuxième exercice étaient un HashMap et un TreeSet. Dans cet exercice, un HashMap est utilisé pour compter le nombre de «customers» qui attendent spécifiquement pour un autobus, en faisant un «merge» avec «v.line()» comme clé pour indiquer la line de bus que le «customer» est en train d’attendre. Le numéro 1 indique d’ajouter un client qui attend dans la file. «Integer::sum» additionne la valeur existante avec la nouvelle (donc 1 + 1). L’utilisation du HashMap a une complexité algorithmique de O (1). Cependant, on fait un forEach avant d’utiliser le HashMap. Le TreeSet est utilisé dans le «StudentPanel» puisqu’elle trie automatiquement ses valeurs par ordre croissant. Sa complexité algorithmique est de O(log n). Donc en total, la complexité algorithmique du deuxième exercice est de O(n log n) parce qu'on doit traverser l’entièreté de la liste «Customer» et ensuite faire un «TreeSet» pour chaque nouvelle ligne quand veut afficher.
@@ -94,9 +94,47 @@ lines.add("Ligne " + line + " : " + n + ( n > 1 ? " clients " : " client")));
   if (total != waitingBus) {
   throw new IllegalStateException("Somme " + total + " != clients bus " + waitingBus);
   }
-## Question 3 
 
--
+## Question 3
+
+Nom : Rodriguez Arevalo Diego Alberto
+
+### Code
+
+#### Dans SnapShot
+        long totalPassengers = 0;
+        long totalCapacity = 0;
+        double bestShare = -1;
+        String busiestBus = "aucun";
+                for(VehicleView v : vehicles) {
+                if(v.kind() == VehicleView.Kind.BUS){
+        totalPassengers += v.passengers();
+        totalCapacity += v.capacity();
+        double share = (double) v.passengers() / v.capacity();
+                        if(share > bestShare){
+        bestShare = share;
+        busiestBus = "bus " + v.id() + " (" + v.passengers() + "/" + v.capacity() + ")";                }
+                }
+                }
+        double averageOccupancy = totalCapacity == 0 ? 0 : (double) totalPassengers / totalCapacity;
+        
+        Stats stats = new Stats(... averageOccupancy, busiestBus);
+        
+        public record Stats(... double averageOccupancy, String busiestBus) {
+        }
+
+#### Dans StudentPanel
+
+        lines.add(String.format("Occupation moyenne : %.0f %%<br>Plus chargé : %s",
+                snapshot.stats().averageOccupancy() * 100, snapshot.stats().busiestBus()));
+
+### Explication
+
+Dans la méthode capture de la class Snapshot, on essaye de trouver le taux d'occupation moyen des bus et le bus le plus chargé. On commence faire 4 nouvelles variables, un pour le total des passengers, un pour le total de capacité, un pour le trouver le bus le plus chargé et un pour le bus le plus plein. On fait un for loop pour trouver le nombre de passengers et de place prise dans le bus. Ensuite, on calcule les passengers diviser par la capacité d'un bus pour trouver les places prise dans le bus et on écrit l'id du bus avec le nombre de passenger et les places dans le bus. Avec le total de passenger et le total de capacité, calculer en double, en retrouve la moyenne d'occupation pour les bus. Les calculs se font dans le thread du moteur parce que l'interface lit le dernier Snapshot et il ne touche pas aux Agents. On fait "somme des passagers" / "somme des places" à la place de "moyenne des taux de chaque bus", même si les 2 arrive au même numéro. En effet, le premier calcul les vraies places occupées dans toute la flotte et l'autre donne le même poids pour tous les autobus. Cependant, si le code change pour permettre différent type de capacité d'autobus, la moyenne des taux ne fonctionnerait pas à cause du nouveau changement.
+
+### Vérification
+
+Quand j'ai fait un test pour voir l'occupation moyenne dans le scénario "default", la valeur monta jusqu'à 14%, mais dans le scénario "gros-bus", la valeur ne monté pas plus de 2%.
 
 ## Question 4
 

@@ -47,7 +47,9 @@ class StudentPanel extends JPanel {
         new TreeMap<>(snapshot.waitingInLine()).forEach((line, n) ->
                 lines.add("Ligne " + line + " : " + n + ( n > 1 ? " clients " : " client")));
 
-        // TODO Q3 : taux d'occupation moyen des bus et bus le plus chargé
+        // FAIT Q3 : taux d'occupation moyen des bus et bus le plus chargé
+        lines.add(String.format("Occupation moyenne : %.0f %%<br>Plus chargé : %s",
+                snapshot.stats().averageOccupancy() * 100, snapshot.stats().busiestBus()));
         // TODO Q8 : nombre de clients qui ont abandonné
         long abandonedCount = snapshot.stats().abandoned();
         lines.add("Abandons : " + abandonedCount + (abandonedCount > 1 ? "clients" : "client"));
