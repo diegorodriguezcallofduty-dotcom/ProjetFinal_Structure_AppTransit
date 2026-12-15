@@ -23,6 +23,7 @@ final class Palette {
     static final Color WAITING_BUS = new Color(241, 196, 15);
     static final Color WAITING_UBER = UBER_FREE;
     static final Color GAUGE_EMPTY = new Color(70, 74, 84);
+    static final Color SERVICE_AREA = new Color(0, 200, 255, 90);
 
     private static final Color[] LINES = {
             new Color(231, 76, 60), new Color(241, 196, 15), new Color(155, 89, 182), new Color(26, 188, 156),
