@@ -70,28 +70,28 @@ L'accumuleAndGet permet la lecture le calcul et l'écriture de facon atomique gr
 
 Nom du membre : Rodriguez Arevalo Diego Alberto
 
-Code :
+### Code :
 
-Dans le SnapShot :
-- waitingInLine = Map.copyOf(waitingInLine);
-- List<CustomerView> waiting = new ArrayList<>();
-  **Map<Integer, Integer> waitingInLine = new HashMap<>();**
-  long inTransit = 0;
-  for (Customer c : customers) {
-  if (c.isWaiting()) {
-  **CustomerView v = view(c);**
-  **waiting.add(v);**
-  **if(v.mode() == CustomerView.Mode.BUS){
-  waitingInLine.merge(v.line(), 1, Integer::sum);
-  }**
-  } else if (c.state() == Customer.State.IN_TRANSIT) {
-  inTransit++;
-  }
-  }
+#### Dans le SnapShot :
+        waitingInLine = Map.copyOf(waitingInLine);
+        List<CustomerView> waiting = new ArrayList<>();
+        **Map<Integer, Integer> waitingInLine = new HashMap<>();**
+        long inTransit = 0;
+        for (Customer c : customers) {
+        if (c.isWaiting()) {
+        **CustomerView v = view(c);**
+        **waiting.add(v);**
+        **if(v.mode() == CustomerView.Mode.BUS){
+        waitingInLine.merge(v.line(), 1, Integer::sum);
+        }**
+        } else if (c.state() == Customer.State.IN_TRANSIT) {
+        inTransit++;
+        }
+        }
 
-Dans le StudentPanel : 
-new TreeMap<>(snapshot.waitingInLine()).forEach((line, n) ->
-lines.add("Ligne " + line + " : " + n + ( n > 1 ? " clients " : " client")));
+#### Dans le StudentPanel : 
+        new TreeMap<>(snapshot.waitingInLine()).forEach((line, n) ->
+        lines.add("Ligne " + line + " : " + n + ( n > 1 ? " clients " : " client")));
 
 
 -  Pour faire un seul parcours dans le Threads du moteur, j’avais décidé de la faire le code de la question 2 dans la boucle forEach pour ne pas devoir refaire un autre parcours de la liste des Customers. Les structures de données utilisées dans le deuxième exercice étaient un HashMap et un TreeSet. Dans cet exercice, un HashMap est utilisé pour compter le nombre de «customers» qui attendent spécifiquement pour un autobus, en faisant un «merge» avec «v.line()» comme clé pour indiquer la line de bus que le «customer» est en train d’attendre. Le numéro 1 indique d’ajouter un client qui attend dans la file. «Integer::sum» additionne la valeur existante avec la nouvelle (donc 1 + 1). L’utilisation du HashMap a une complexité algorithmique de O (1). Cependant, on fait un forEach avant d’utiliser le HashMap. Le TreeSet est utilisé dans le «StudentPanel» puisqu’elle trie automatiquement ses valeurs par ordre croissant. Sa complexité algorithmique est de O(log n). Donc en total, la complexité algorithmique du deuxième exercice est de O(n log n) parce qu'on doit traverser l’entièreté de la liste «Customer» et ensuite faire un «TreeSet» pour chaque nouvelle ligne quand veut afficher.
@@ -102,9 +102,47 @@ lines.add("Ligne " + line + " : " + n + ( n > 1 ? " clients " : " client")));
   if (total != waitingBus) {
   throw new IllegalStateException("Somme " + total + " != clients bus " + waitingBus);
   }
-## Question 3 
 
--
+## Question 3
+
+Nom : Rodriguez Arevalo Diego Alberto
+
+### Code
+
+#### Dans SnapShot
+        long totalPassengers = 0;
+        long totalCapacity = 0;
+        double bestShare = -1;
+        String busiestBus = "aucun";
+                for(VehicleView v : vehicles) {
+                if(v.kind() == VehicleView.Kind.BUS){
+        totalPassengers += v.passengers();
+        totalCapacity += v.capacity();
+        double share = (double) v.passengers() / v.capacity();
+                        if(share > bestShare){
+        bestShare = share;
+        busiestBus = "bus " + v.id() + " (" + v.passengers() + "/" + v.capacity() + ")";                }
+                }
+                }
+        double averageOccupancy = totalCapacity == 0 ? 0 : (double) totalPassengers / totalCapacity;
+        
+        Stats stats = new Stats(... averageOccupancy, busiestBus);
+        
+        public record Stats(... double averageOccupancy, String busiestBus) {
+        }
+
+#### Dans StudentPanel
+
+        lines.add(String.format("Occupation moyenne : %.0f %%<br>Plus chargé : %s",
+                snapshot.stats().averageOccupancy() * 100, snapshot.stats().busiestBus()));
+
+### Explication
+
+Dans la méthode capture de la class Snapshot, on essaye de trouver le taux d'occupation moyen des bus et le bus le plus chargé. On commence faire 4 nouvelles variables, un pour le total des passengers, un pour le total de capacité, un pour le trouver le bus le plus chargé et un pour le bus le plus plein. On fait un for loop pour trouver le nombre de passengers et de place prise dans le bus. Ensuite, on calcule les passengers diviser par la capacité d'un bus pour trouver les places prise dans le bus et on écrit l'id du bus avec le nombre de passenger et les places dans le bus. Avec le total de passenger et le total de capacité, calculer en double, en retrouve la moyenne d'occupation pour les bus. Les calculs se font dans le thread du moteur parce que l'interface lit le dernier Snapshot et il ne touche pas aux Agents. On fait "somme des passagers" / "somme des places" à la place de "moyenne des taux de chaque bus", même si les 2 arrive au même numéro. En effet, le premier calcul les vraies places occupées dans toute la flotte et l'autre donne le même poids pour tous les autobus. Cependant, si le code change pour permettre différent type de capacité d'autobus, la moyenne des taux ne fonctionnerait pas à cause du nouveau changement.
+
+### Vérification
+
+Quand j'ai fait un test pour voir l'occupation moyenne dans le scénario "default", la valeur monta jusqu'à 14%, mais dans le scénario "gros-bus", la valeur ne monté pas plus de 2%.
 
 ## Question 4
 
@@ -567,13 +605,225 @@ int patienceMinutes
 
 ## Question 9 
 
--
+## Question 9
+
+Nom du membre : Jose Luis Branco
+
+Code :
+
+Dans map/CityReport (nouvelle classe) :
+
+```java
+private static final String STOPS_PER_LINE = """
+        SELECT bln.line, COUNT(*) AS stops
+        FROM bus_line_nodes bln JOIN nodes n ON n.id = bln.node
+        WHERE n.type = 'INTERSECTION'
+        GROUP BY bln.line
+        ORDER BY stops DESC, bln.line ASC""";
+
+private static final String LONGEST_LINE = """
+        SELECT line, COUNT(*) AS nodes
+        FROM bus_line_nodes
+        GROUP BY line
+        ORDER BY nodes DESC, line ASC
+        LIMIT 1""";
+
+public record LineStops(int line, int stops) { }
+public record LineLength(int line, int nodes) { }
+
+public static List<LineStops> stopsPerLine(Path dbFile) {
+    List<LineStops> result = new ArrayList<>();
+    try (Connection conn = DriverManager.getConnection("jdbc:sqlite:" + dbFile);
+         Statement st = conn.createStatement();
+         ResultSet rs = st.executeQuery(STOPS_PER_LINE)) {
+        while (rs.next()) {
+            result.add(new LineStops(rs.getInt("line"), rs.getInt("stops")));
+        }
+    } catch (SQLException e) {
+        throw new IllegalStateException("Cannot read line statistics from " + dbFile, e);
+    }
+    return result;
+}
+
+public static Optional<LineLength> longestLine(Path dbFile) {
+    try (Connection conn = DriverManager.getConnection("jdbc:sqlite:" + dbFile);
+         Statement st = conn.createStatement();
+         ResultSet rs = st.executeQuery(LONGEST_LINE)) {
+        return rs.next()
+                ? Optional.of(new LineLength(rs.getInt("line"), rs.getInt("nodes")))
+                : Optional.empty();
+    } catch (SQLException e) {
+        throw new IllegalStateException("Cannot read line statistics from " + dbFile, e);
+    }
+}
+```
+
+Dans Main.java, après la ligne `[Carte]` :
+
+```java
+// FAIT Q9 (★★) : statistiques des lignes calculées en SQL sur transit.db
+CityReport.stopsPerLine(DB_FILE).forEach(l ->
+        System.out.printf("[Lignes] ligne %d : %d arrêts%n", l.line(), l.stops()));
+CityReport.longestLine(DB_FILE).ifPresent(l ->
+        System.out.printf("[Lignes] la plus longue : ligne %d (%d nœuds)%n", l.line(), l.nodes()));
+```
+
+Réponse (Pour la question 9, j'ai créé la classe CityReport dans le paquetage map. Elle exécute deux requêtes SQL une seule fois, au démarrage, après MapStore.loadOrGenerate : la première donne le nombre d'arrêts de chaque ligne, la seconde donne la ligne la plus longue en nombre de nœuds. Chaque ligne du ResultSet devient un petit record Java (LineStops, LineLength) affiché dans la console, et la connexion, la requête et le ResultSet sont dans un try-with-resources.
+
+La jointure est nécessaire parce que bus_line_nodes ne contient que des identifiants de nœuds : savoir si un nœud est un arrêt (INTERSECTION) ou un point de route (ROAD_POINT) n'est écrit que dans nodes.type. Sans la jointure, on compterait aussi les points de route (la ligne 5 de TestMaps.cross() afficherait 4 au lieu de 3). Le GROUP BY fait un groupe par ligne de bus et COUNT(*) compte les lignes de chaque groupe. Dans la seconde requête, j'ai ajouté line ASC pour départager les égalités, car sur TestMaps.cross() les deux lignes ont 4 nœuds.
+
+Le SQL est préférable à Java ici : la base fait le comptage, le tri et le LIMIT près des données, et Java ne reçoit que quelques lignes au lieu de relire toute la table. C'est un parcours de la table, donc O(N), plus un tri d'au plus 20 lignes.)
+
+Vérification du code avec :
+
+Le nombre de lignes affichées dans la console est égal au nombre de lignes de bus de la carte. Dans CityReportTest.java (paquetage map, base temporaire @TempDir) :
+
+```java
+@Test
+void crossLinesHaveThreeAndFourStops(@TempDir Path dir) throws Exception {
+    Path db = dir.resolve("transit.db");
+    saveMap(db, TestMaps.cross());
+
+    Map<Integer, Integer> stops = new HashMap<>();
+    CityReport.stopsPerLine(db).forEach(l -> stops.put(l.line(), l.stops()));
+
+    assertEquals(Map.of(5, 3, 7, 4), stops);
+}
+```
 
 ## Question 10
 
--
+Nom : Rodriguez Arevalo Diego Alberto
+
+### Code
+
+#### Dans ServiceArea
+
+        
+public record ServiceArea(int center, int minutes, Set<Integer> intersections) {
+
+    /**
+     * La zone desservie autour de l'arrêt le plus desservi : les intersections à {@code minutes}
+     * tronçons ou moins (un tronçon = une minute simulée), trouvées par un parcours en largeur (BFS).
+     *
+     * @param center        l'arrêt desservi par le plus de lignes
+     * @param minutes       le rayon de la zone, en tronçons
+     * @param intersections les intersections de la zone, le centre inclus
+     */
+
+    private static final int UNREACHED = -1;
+    public static final int DEFAULT_MINUTES = 10;
+
+
+    public static int[] distancesFrom(CityMap map, int start){
+        int[] distance = new int[map.nodeCount()];
+        Arrays.fill(distance, UNREACHED);
+
+        Deque<Integer> deque = new ArrayDeque<>();
+
+        distance[start] = 0;
+        deque.addLast(start);
+
+        while(!deque.isEmpty()){
+            int node = deque.pollFirst();
+            for(int next : map.neighbors(node)) {
+                if(distance[next] == UNREACHED) {
+                    distance[next] = distance[node] + 1;
+                    deque.addLast(next);
+                }
+            }
+        }
+
+        return distance;
+    }
+
+    private static int busiestStop(CityMap map){
+        int best = -1;
+        for(int id : map.intersectionIds()) {
+            if(map.isStop(id) && (best == -1 || map.linesAt(id).size() > map.linesAt(best).size())) {
+            best = id;
+            }
+
+        }
+        return best;
+    }
+
+
+    public static ServiceArea around(CityMap map, int minutes) {
+        int center = busiestStop(map);
+        int[] distances = distancesFrom(map, center);
+        Set<Integer> reached = new TreeSet<>();
+        for (int id : map.intersectionIds()) {
+            if (distances[id] != UNREACHED && distances[id] <= minutes) {
+                reached.add(id);
+            }
+        }
+        return new ServiceArea(center, minutes, Set.copyOf(reached));
+    }
+
+}
+
+#### Simulation
+
+    private final ServiceArea serviceArea;
+    public Simulation(CityMap map, Settings settings) {
+        ...
+        this.serviceArea = ServiceArea.around(map, ServiceArea.DEFAULT_MINUTES);
+        ...
+    }
+        public ServiceArea serviceArea() { return serviceArea;}
+
+#### StudentPanel
+
+    private final ServiceArea serviceArea;
+    StudentPanel(ServiceArea serviceArea) {
+        this.serviceArea = serviceArea;
+        ...
+    }
+
+    int count = serviceArea.intersections().size();
+        lines.add("Zone de " + serviceArea.minutes() + " min autour de l'arrêt " + serviceArea.center()
+                + " : " + count + (count > 1 ? " intersections" : " intersection"));
+
+#### Palette
+        static final Color SERVICE_AREA = new Color(0, 200, 255, 90);
+
+#### Dashboard
+
+        private static final int WIDTH = 300, HEIGHT = 1500;
+        private final StudentPanel student;
+
+        this.student = new StudentPanel(simulation.serviceArea());
+
+#### MapRenderer
+
+    private final Set<Integer> serviceArea;
+ 
+    MapRenderer(CityMap map, Map<Integer, Color> lineColors) {
+        ...
+        this.serviceArea = ServiceArea.around(map, ServiceArea.DEFAULT_MINUTES).intersections();
+    }
+     private void drawStops(Graphics2D g) {
+            ...
+            if (serviceArea.contains(id)) {
+                fillCircle(g, n, 14, Palette.SERVICE_AREA);   // halo sous l'arrêt
+            }
+            ...
+    }
+
+
+### Explication
+Pour faire la question 10, j'ai créé une nouvelle class qui contient des méthodes. La méthode busiestStop qui choisie le point de départ, la méthode distancesFrom qui mesure la distance du départ vers les autres arrêts et la méthode around qui utilise les autres méthodes et elle retourne le résultat. Dans Simultaion.java, on initialise les valeurs pour qu'on puisse les afficher dans la simulation et sur le StudentPanel. Les autres class servent à rendre plus visible les arrêts que la class ServiceArea retourne. La fille nous donne les nœuds dans l'ordre de distance parce qu'on utilise un dequeu en forme de first in, first out. La complexité algorithmique est de O(n + e) parce que chaque nœud entre 2 fois dans une fille et sort une fois.
+
+
+### Vérification
+
+Dans la classe ServiceAreaTest
+
 
 ## Question 11
+
+nom : Rodriguez Arevalo Diego Alberto
 
 ### Code
 
@@ -806,7 +1056,7 @@ public final class Dispatcher {
     private void assign(Customer c) -> **public** void assign(Customer c)
 ```
 
-- Réponse ()
+- Réponse (le goulot locale comparément a le goulot d'étranglement fait en sorte que les ubers prennent le client qui est plus efficace a faire et prends en conte de l'autre uber pour ne pas le forcer a aller au bout. Si le premier Uber prends le client 1 qui est a 1 minute et l'autre est a 10 minute de l'autre Uber on finira avec une attente de 11 minute pour client 2 par contre si le premier uber prends une approche plus efficace et pon prends le plus proche pour les deux dont par exemple 1 et 3. La complexité d'ordre O(n) qui depends du nombre de uber. Non, deux Ubers ne peuvent pas viser le meme client et le tryclaim a cause du dispatcher centrale pour les ubers qui est plus sophistiquer et efficace par rapport au temps linéaire.)
 
 ### Vérification du code dans DispatcherTest.java :
 

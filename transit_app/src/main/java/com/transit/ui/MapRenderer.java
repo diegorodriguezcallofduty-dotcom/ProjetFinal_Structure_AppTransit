@@ -4,6 +4,7 @@ import com.transit.model.BusLine;
 import com.transit.model.CityMap;
 import com.transit.model.Edge;
 import com.transit.model.Node;
+import com.transit.trip.ServiceArea;
 
 import java.awt.BasicStroke;
 import java.awt.Color;
@@ -18,6 +19,7 @@ import java.awt.geom.Path2D;
 import java.awt.image.BufferedImage;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Dessine la ville statique (routes, lignes de bus, arrêts, numéros de ligne) dans une image.
@@ -29,12 +31,14 @@ final class MapRenderer {
     private static final Stroke LINE_STROKE = new BasicStroke(3, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND);
     private static final Font LINE_FONT = new Font("SansSerif", Font.BOLD, 14);
 
+    private final Set<Integer> serviceArea;
     private final CityMap map;
     private final Map<Integer, Color> lineColors;
 
     MapRenderer(CityMap map, Map<Integer, Color> lineColors) {
         this.map = map;
         this.lineColors = lineColors;
+        this.serviceArea = ServiceArea.around(map, ServiceArea.DEFAULT_MINUTES).intersections();
     }
 
     BufferedImage render(int width, int height, AffineTransform view) {
@@ -75,11 +79,14 @@ final class MapRenderer {
         }
     }
 
-    // TODO Q10 (★★, bonus) : colorer la zone à K tronçons ou moins d'un arrêt, trouvée par un BFS — voir docs/QUESTIONS.md
+    // FAIT Q10 (★★, bonus) : colorer la zone à K tronçons ou moins d'un arrêt, trouvée par un BFS — voir docs/QUESTIONS.md
     /** Anneau creux : arrêt de correspondance. Point blanc : arrêt. Point gris : simple intersection. */
     private void drawStops(Graphics2D g) {
         for (int id : map.intersectionIds()) {
             Node n = map.node(id);
+            if (serviceArea.contains(id)) {
+                fillCircle(g, n, 14, Palette.SERVICE_AREA);   // halo sous l'arrêt
+            }
             if (map.isTransferStop(id)) {
                 fillCircle(g, n, 9, Palette.STOP);
                 fillCircle(g, n, 5, Palette.BACKGROUND);

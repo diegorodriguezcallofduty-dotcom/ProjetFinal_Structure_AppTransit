@@ -12,6 +12,7 @@ import com.transit.model.Time;
 import com.transit.settings.Settings;
 import com.transit.trip.Fares;
 import com.transit.trip.Ride;
+import com.transit.trip.ServiceArea;
 import com.transit.trip.TripPlanner;
 import java.util.Comparator;
 import java.util.PriorityQueue;
@@ -52,6 +53,7 @@ public final class Simulation implements Runnable {
     private final CustomerSpawner spawner;
     private final EventLog eventLog = new EventLog();
     private final Dispatcher dispatcher;
+    private final ServiceArea serviceArea;
 
     private record WaitingDeadLine(Customer customer, long deadlineTick) {}
     private final PriorityQueue<WaitingDeadLine> waitingQueue = 
@@ -70,6 +72,7 @@ public final class Simulation implements Runnable {
         Random random = new Random(settings.seed());
         this.ticksPerSecond = settings.ticksPerSecond();
         this.fares = Fares.of(settings.fares());
+        this.serviceArea = ServiceArea.around(map, ServiceArea.DEFAULT_MINUTES);
         this.uberRequests = new UberRequests(settings.fleet().uberDispatch());
         this.patienceTicks = (long) settings.customers().patienceMinutes() * Time.TICKS_PER_SIM_MINUTE;
         this.dispatcher = new Dispatcher(map);
@@ -223,4 +226,6 @@ public final class Simulation implements Runnable {
     public List<Uber> ubers() {
         return List.copyOf(ubers);
     }
+
+    public ServiceArea serviceArea() { return serviceArea;}
 }

@@ -53,7 +53,10 @@ public final class Uber implements Agent {
             } else if (!route.isEmpty()) {
                 movement.headTo(route.poll());
             } else if (customer == null) {
-                wanderToRandomNeighbor();
+                claimRequest();
+                if (customer == null) {
+                    wanderToRandomNeighbor();
+                }
             }
         }
         movement.step();
