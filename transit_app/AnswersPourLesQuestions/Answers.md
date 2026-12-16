@@ -1157,7 +1157,135 @@ class DispatcherTest {
 
 ## Question 14
 
--
+Nom du membre de l'équipe : Alessandro D'auria
+
+Dans le code
+
+### Dans Roads.java
+
+```java
+import java.util.ArrayDeque;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.Deque;
+
+public static List<Integer> bfsRoute(CityMap map, int from, int to) {
+        if (from == to) {
+            return List.of(from);
+        }
+
+        int nbNodes = map.nodeCount();
+        int[] parent = new int[nbNodes];
+        Arrays.fill(parent, -1);
+
+        final int START_MARKER = -2;
+        parent[from] = START_MARKER;
+
+        Deque<Integer> queue = new ArrayDeque<>();
+        queue.addLast(from);
+
+        boolean found = false;
+        while (!queue.isEmpty() && !found) {
+            int current = queue.removeFirst();
+            for (int next : map.neighbors(current)) {
+                if (parent[next] == -1) {
+                    parent[next] = current;
+                    if (next == to) {
+                        found = true;
+                        break;
+                    }
+                    queue.addLast(next);
+                }
+            }
+        }
+
+        List<Integer> route = new ArrayList<>();
+        if (!found) {
+            return route;
+        }
+
+        for (int node = to; node != START_MARKER; node = parent[node]) {
+            route.add(node);
+        }
+        Collections.reverse(route);
+        return route;
+    }
+
+return bfsRoute(map, from, to);
+```
+
+### Réponse
+- Réponse (Le BFS trouve un plus petit chemin seulement quand toutes les arets ont le meme cout car, le BFS explore le graph par couche successive gracce à un FIFO. Lorsqu'ils ont le meme coût la distance est proportionelle aû total. Donc le premier chemin trouver est celui qui a le coût total minimale du graph. Lorsqu'ils ont un coût différents parmi les autres arêts un chemin avec mois arêts peut couter plus donc le BFS peut envoyer un chemin qui n'est pas le plus petit. Par exemple, 0 -> 2 = cout 10 dont un aret et 0 -> 1 de cout 1 et 1 -> 2 dont un autre cout 1 (total 2) et puisque c'est une étape elle choisera la premier dont un cout tandis que le deuxieme est un total 2.
+La complexité du BFS est linéaire donc O(n) et celle du dijkstra est n log n et théoriquement linéaire > linéarithmique)
+
+### Vérification du code dans RoadsTest.java avec
+
+```java
+package com.transit.trip;
+
+import com.transit.graph.ShortestPath;
+import com.transit.graph.ShortestPath.Step;
+import com.transit.model.CityMap;
+import com.transit.model.TestMaps;
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Random;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class RoadsTest {
+
+    private static List<Step<Integer>> steps(CityMap map, int node) {
+        List<Step<Integer>> neighborSteps = new ArrayList<>();
+        for (int nextNode : map.neighbors(node)) {
+            neighborSteps.add(new Step<>(nextNode, 1.0));
+        }
+        return neighborSteps;
+    }
+
+    private static List<Integer> dijkstraReferenceRoute(CityMap map, int fromNode, int toNode) {
+        return ShortestPath.find(
+            List.of(fromNode),
+            currentNode -> currentNode == toNode,
+            currentNode -> steps(map, currentNode)
+        ).map(ShortestPath.Path::nodes).orElse(List.of());
+    }
+
+    @Test
+    void streetRouteFromFourToZeroMatchesExpectedPath() {
+        CityMap streetMap = TestMaps.street();
+
+        List<Integer> actualRoute = Roads.bfsRoute(streetMap, 4, 0);
+
+        assertEquals(List.of(4,2,1,0), actualRoute);
+    }
+
+    @Test
+    void bfsRouteMatchessDijkstraLengthOnHundredRandomDefaultCityTrips() {
+        CityMap defaultMap = TestMaps.defaultCity();
+        int nodeCount = defaultMap.nodeCount();
+        Random random = new Random (42L);
+
+        for (int tripIndex = 0; tripIndex < 100; tripIndex++) {
+            int fromNode = random.nextInt(nodeCount);
+            int toNode = random.nextInt(nodeCount);
+
+            List<Integer> bfsPath = Roads.bfsRoute(defaultMap, fromNode, toNode);
+            List<Integer> dijkstraPath = dijkstraReferenceRoute(defaultMap, fromNode, toNode);
+
+            assertTrue(!bfsPath.isEmpty(), "Le chemin BFS ne doit pas être vide pour un graph connecter");
+            assertEquals(
+                dijkstraPath.size(),
+                bfsPath.size(),
+                "Mismatch pour le trip" + fromNode + " -> " + toNode
+            );
+        }
+    }
+}
+```
 
 ## Question 15 
 
