@@ -44,9 +44,6 @@ public final class Uber implements Agent {
 
     @Override
     public void update(long currentTick) {
-        if (customer == null) {
-            claimRequest();
-        }
         if (stopTicksLeft > 0) {
             stopTicksLeft--; // arrêté le temps que le client monte ou descende
         } else if (movement.isIdle()) {
@@ -56,7 +53,10 @@ public final class Uber implements Agent {
             } else if (!route.isEmpty()) {
                 movement.headTo(route.poll());
             } else if (customer == null) {
-                wanderToRandomNeighbor();
+                claimRequest();
+                if (customer == null) {
+                    wanderToRandomNeighbor();
+                }
             }
         }
         movement.step();
@@ -146,7 +146,11 @@ public final class Uber implements Agent {
         return customer == null;
     }
 
-    private void assign(Customer c){
+    public int targetNode() {
+        return movement.targetNode();
+    }
+
+    public void assign(Customer c){
         customer = c;
         onBoard = false;
         driveTo(c.currentRide().from());
