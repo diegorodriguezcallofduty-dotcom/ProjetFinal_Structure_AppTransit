@@ -1157,7 +1157,70 @@ class DispatcherTest {
 
 ## Question 14
 
--
+Nom du membre de l'équipe : Alessandro D'auria
+
+Dans le code
+
+### Dans Roads.java
+
+```java
+import java.util.ArrayDeque;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.Deque;
+
+public static List<Integer> bfsRoute(CityMap map, int from, int to) {
+        if (from == to) {
+            return List.of(from);
+        }
+
+        int nbNodes = map.nodeCount();
+        int[] parent = new int[nbNodes];
+        Arrays.fill(parent, -1);
+
+        final int START_MARKER = -2;
+        parent[from] = START_MARKER;
+
+        Deque<Integer> queue = new ArrayDeque<>();
+        queue.addLast(from);
+
+        boolean found = false;
+        while (!queue.isEmpty() && !found) {
+            int current = queue.removeFirst();
+            for (int next : map.neighbors(current)) {
+                if (parent[next] == -1) {
+                    parent[next] = current;
+                    if (next == to) {
+                        found = true;
+                        break;
+                    }
+                    queue.addLast(next);
+                }
+            }
+        }
+
+        List<Integer> route = new ArrayList<>();
+        if (!found) {
+            return route;
+        }
+
+        for (int node = to; node != START_MARKER; node = parent[node]) {
+            route.add(node);
+        }
+        Collections.reverse(route);
+        return route;
+    }
+
+return bfsRoute(map, from, to);
+```
+
+### Réponse
+- Réponse ()
+
+### Vérification du code avec
+
+```java
+```
 
 ## Question 15 
 
