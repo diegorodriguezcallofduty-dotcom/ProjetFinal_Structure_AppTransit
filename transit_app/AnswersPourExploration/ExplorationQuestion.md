@@ -119,21 +119,28 @@ Membre de l'équipe : Rodriguez Arevalo Diego Alberto
 -
 
 ## 6. `metrics` — les compteurs
+
+Nom du membre de l'équipe : Alessandro D'auria
+
 1. Pourquoi `compteur++` sur un `long` perd-il des mises à jour quand plusieurs threads l'exécutent ?
    Décomposez l'instruction en étapes.
 
--
+- L'opérateur d'incrémentation n'est pas atomique et ne permet pas le changement (lecture et ecriture) de la valeur dynamiquement. Si par exemple long est partager par plusieurs threads il y aura une "course" (race condition) qui malheureusement peut amener à l'écrasement d'une valeur qui n'a pas encore été incrémenter par le premier thread.
+Si on prenait par exemple deux threads dont il y a thread A et thread B. Thread A va lire la valeur dans compteur et thread B la lira en meme temps donc il aura la meme valeur lors de la modification. La deuxieme étape arrive lorsque Thread A finit et increment la valeur initiale de 1 et Thread B devrait été la valeur (initial + 1) + 1 mais finira par just inital + 1 car ils on lu la même valeur. Bref perte d'une incrémentation.
 
 2. Pourquoi `LongAdder` plutôt que `AtomicLong` ici ? Dans quel cas `AtomicLong` serait-il meilleur ?
 
--
+- LongAdder est utilisé simplement car il y a beacoup d'écriture dans Metrics au lieur d'affichage. Plusieurs threads qui modifient la valeur des compteurs sans arret. Le bienfait d'utiliser LongAdder permet une meilleur éfficacité par rapport a l'écriture dans un environnement multithread. AtomicLong utilise le CAS (Compared and Swap) donc si sa compare sans arret on a une perte de temps a cause de l'accumulation du CAS. Les raisons d'utiliser AtomicLong seront si il y a moins de threads pour le multithreading ou moins de mises a jour. Il y a aussi lorsqu'on veut calculer une valeur maximale ou minimale ou appliquer une fonction a la valeur actuelle.
 
 3. *Expérience* : lancez `MetricsRaceTest` et `BoardingRaceTest`. Remplacez temporairement le
    `LongAdder` de `delivered` par un `long` et relancez : que voyez-vous ? (Remettez le code ensuite.)
 
--
+- Suite a l'expérimentation, le test "noLostUpdates" n'a pas réussi donc on peut considérer que les valeurs ont subit une perte d'information pendant l'execution du programme.
 
 ## 7. `engine` — le moteur
+
+Nom du membre de l'équipe : Alessandro D'auria
+
 1. Décrivez les 4 phases d'un tick dans `Simulation.tick()`. Lesquelles sont parallèles ? Pourquoi
    seulement celles-là ?
 
@@ -188,6 +195,9 @@ Membre de l'équipe : Rodriguez Arevalo Diego Alberto
 -
 
 ## 9. `map` — la génération et SQLite
+
+Nom du membre de l'équipe : Alessandro D'auria
+
 1. Expliquez l'échantillonnage de Poisson de `RoadLayout.sampleIntersections`. Pourquoi les
    intersections ne forment-elles pas d'amas ?
 
