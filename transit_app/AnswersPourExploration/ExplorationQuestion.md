@@ -212,11 +212,11 @@ Nom du membre de l'équipe : Alessandro D'auria
 
 3. Quand `transit.db` est-il régénéré ? Qu'est-ce que l'« empreinte » stockée dans la table `meta` ?
 
--
+- transit.db se régénere quand la valeur associé a la clé "fingerprint" ne correspond plus a celle du démarrage. Lorsque c'est le cas il y a supprimation et la récréation des tables avec une transaction unique utilisant conn.setAutoCommit(false). L'empreinte stockée dans la table meta est le fingerprint. Le fingerprint est construite par le string dans loadOrGenerate qui est enregistré dans le tableau meta. Elle est un résumé du schéma qui cherche a détecter si le schéma stocké est toujours en usage ou correspond à un autre paramétrage.
 
 4. Pourquoi la simulation ne fait-elle **aucun** accès à SQLite pendant qu'elle tourne ?
 
--
+- Grace à la carte stocké en mémoire de loadOrGenerate -> load, MapStore permet la productoin d'un objet CityMap contenant tout. Toutes les lectures et mises à jour sont configurer avec la mémoire pendant la simulation donc on évite la latence par les entrées et sorties de SQLite a chaque pas de la simulation.
 
 
 ## 10. Questions transversales
