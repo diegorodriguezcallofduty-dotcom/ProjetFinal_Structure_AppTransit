@@ -201,14 +201,14 @@ Nom du membre de l'équipe : Alessandro D'auria
 1. Expliquez l'échantillonnage de Poisson de `RoadLayout.sampleIntersections`. Pourquoi les
    intersections ne forment-elles pas d'amas ?
 
--
+- Le fait d'un échantillonnage qui tire un nombre aléatoire d'événements a partir d'un moyen. Dans RoadLayout.sampleIntersection, elle génére un point aléatoire d'une marge de chaque coté pendant le dérouolement de SAMPLING_ATTEMPTS. Elle le fait du coté par rapport a l'axis du X et du Y puis elle garde les points qui sont retenus comme supérieurs ou égale a city.intersectionsSpacing(). Elle ne créer pas d'amas car il y a une interdiction d'apparition d'un nouveau point a moins que intersectionSpacing() dise autre chose. Chaque intersection lui donne un zone relative qui est minimale autour d'elle pour repartir les points de facon relative sans concentration locale.
 
 
 2. En une phrase, quelle règle décide si deux intersections sont reliées par une route
    (`RoadLayout.gabrielGraph`) ? Lisez ensuite les tests `graphIsConnected` et
    `roadsNeverCrossOutsideIntersections` de `MapGeneratorTest` : que vérifient-ils, et comment ?
 
--
+- Deux intersections sont reliées seulement si aucun autre point d'intersection se trouve strictement a l'intérieur du cercle les reliant. GraphIsConnected vérifie que l'ensemble du graph est accessible en partant du noeud 0. Il commence par lancer un parcour a partir du noeud 0 oour pouvoir ensuite suivre les voisins avec neighbors(id) puis finit avec assertEquals que le nombre de noeuds atteints est le meme que le nombre total de noeuds. roadsNeverCrossOutsideIntersection vérifie qu'il n'a aucune pair d'arets qui forme une intersection sans noeud commun donc nu croisement perpendiculaire interdit. Il le vérifie en commencait avec un parcour parmi tout les paires d'arêts qui partage aucun sommet et utilise assertFalse pour vérifier l'intersection entre elles.
 
 3. Quand `transit.db` est-il régénéré ? Qu'est-ce que l'« empreinte » stockée dans la table `meta` ?
 
