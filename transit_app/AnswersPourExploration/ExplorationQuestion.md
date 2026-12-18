@@ -144,12 +144,12 @@ Nom du membre de l'équipe : Alessandro D'auria
 1. Décrivez les 4 phases d'un tick dans `Simulation.tick()`. Lesquelles sont parallèles ? Pourquoi
    seulement celles-là ?
 
--
+- la première est le tick de bus qui parvient de bus.update(tick) et busStops,refresh(buses) qui met a jour l'états des arrets concernant les bus. La deuxième phase est celle des ubers qui sont maintenant par rappport au dispatcher. Le dispatcher est associer pour les demandes ouvertes des ubers et le update chaque tick pour le mettre à jour. La troisième phase est celle des clients ou customers qui détermine le statut des clients par tick par rapport au fait s'ils doivent descendre ou rester abort le bus ou uber. La dernière phase cherche à regler les abandons des clients avec les méthodes d'abandon dans metrics et le waitingQueue. Les phases parallèles sont ubers et customers car les autres phases sont bases sur un fonction de tick globale tandis que l'execution des mises a jours parmis les ubers et les clients sont individuelles et peuvent alors se faire une synchronasisation ciblée.
 
 2. Comment la boucle de `Simulation.run()` garde-t-elle un rythme fixe ? Que fait-elle quand elle
    prend du retard (`MAX_LAG_NANOS`) ?
 
--
+- La boucle guarde un rythme fixe en maintenant une planification a chaque itération a partir d'une horloge cible. Lorsqu'il se rends a la find il vérifie l'écart et si'il est en avance il va attendre avec un wait jusqu'on la rattrape. Lorsqu'il est en retard elle laisse nextTick avancer normamelement par rapport au tickPeriodNanos donc cela force un essay de rattrapage en enchainant les ticks. Si le retard est trop avancer il abandonne et mets sa valeur de nextTick a le temps actuelle de System.nanoTime pour éviter un débordage de demande de rattrapage pour que le moteur ne s'écrase pas.
 
 3. Comment le « rythme du moteur » du tableau de bord est-il mesuré ? Que signifie un rythme sous la cible ?
 
