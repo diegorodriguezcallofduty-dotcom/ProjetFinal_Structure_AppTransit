@@ -153,25 +153,32 @@ Nom du membre de l'équipe : Alessandro D'auria
 
 3. Comment le « rythme du moteur » du tableau de bord est-il mesuré ? Que signifie un rythme sous la cible ?
 
--
+- le rythme du moteur est mesuré en calculant avec la valeur du calcul dans measuredTicksPerSecond et elle mets a jour lastTick et lastsMeasureNanos. Si le rythme est sous la cible, le moteur ne peut pas suivre le rythme qu'on demande et cela le rends lent par rapport au moteur.
 
 4. *Expérience* : posez un point d'arrêt dans `Customer.update` et lancez en mode Debug. Dans le
    panneau *Threads*, quels threads voyez-vous ? Lequel exécute ce code ?
 
--
+- 
 
 5. Faites un tableau des structures partagées (`Bus.passengers`, `Customer.state`, les compteurs de
    `Metrics`, `Simulation.snapshot`, la vitesse et la pause) : pour chacune, quels threads **écrivent**,
    quels threads **lisent**, et quel mécanisme rend l'accès sûr (`AtomicInteger`, `AtomicReference`,
    `LongAdder`, `volatile`, immuabilité) ?
 
--
+-  | Structure partagées | écrivent | lisent | rends accès à |
+   |---------------------|----------|--------|---------------|
+   | bus.Passengers | ForkJoinPool.commonPool(tryBoard(), alight()) | ForkJoincommonPool, simulation-engine(view(), is full(), Snapshot.capture()) | AtomicInteger(compareAndSet et decrementAndGet) |
+   | Customer.state | ForkJoincommonPool(tryClaim(), simulation-engine(tryGiveUp())) | ForkJoincommonPool, simulation-engine, Snapshot.capture(), state(), !isWaiting() | AtomicReference<State> (compareAndSet) |
+   | Metrics | ForkJoincommonPool, simulation-engine | simulation-engine(Snapshot.capture()) | LongAdder, AtomicLong, accumulateAndGet pour longestWaitTicks |
+   | Simulation.snapshot | simulation-engine (publishSnapshot()) | EDT Swing DashboardPanel.refresh(), snapshot() | volatile et immutabilité (record Snapshot, record Stats, List.copyOf, Map.copyOf) | 
+   | Vitesse | setSpeed() (1x, 4x, 16x) | simulation-engine(tick PeriodNanos(), publishSnapshot()), EDT (DashboardPanel.refresh()) | volatile int |
+   | Pause | EDT Swing (setPaused() (bouton pause)) | simulation-engine (run()), EDT (DashboardPanel.refresh()) | volatile boolean |
 
 6. Le champ `snapshot` de `Simulation` est `volatile`, mais les objets `Snapshot` ne sont jamais
    verrouillés. Pourquoi est-ce suffisant ? Que pourrait voir l'interface si le champ n'était pas
    `volatile`, ou si `Snapshot` était modifiable ?
 
--
+- Volatile permet la visibilité de la mémoire et de la nouvelle référence de snapshot vers les autres threads, l'immuabilité de Snapshot êmpeche tout après la publication donc il n'a pas besoin de verrou. Sans volatile dans Snapshot, il pourrais y avoir une référance null ou non publié. Si Snapshot était modifiable, l'EDT pourrait lire des lire des objets qui sont sous une modification et donne un résultat incohérents. On est plus sure du verrouillage.
 
 
 ## 8. `ui` — l'interface
