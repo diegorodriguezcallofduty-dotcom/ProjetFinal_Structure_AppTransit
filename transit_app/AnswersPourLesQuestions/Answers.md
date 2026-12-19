@@ -1135,9 +1135,103 @@ class DispatcherTest {
 
 
 
-## Question 13 
+## Question 13
 
--
+Nom du membre : Jose Luis Branco
+
+Code :
+
+Dans simulation.properties :
+
+```properties
+# Nombre de threads des phases parallèles (Uber et clients).   [1 .. 32]
+engine.workerThreads = 4
+```
+
+Dans settings/Settings :
+
+```java
+public record Settings(long seed, City city, Fleet fleet, Customers customers, Fares fares,
+                       int ticksPerSecond, int workerThreads) { ... }
+
+// dans from(...)
+(int) keys.integer("engine.workerThreads", 1, 32));
+```
+
+Dans engine/Simulation :
+
+```java
+private final int workerThreads;
+private final ExecutorService workers;
+
+// dans le constructeur
+this.workerThreads = settings.workerThreads();
+this.workers = Executors.newFixedThreadPool(workerThreads, task -> {
+    Thread thread = new Thread(task, "simulation-worker");
+    thread.setDaemon(true);
+    return thread;
+});
+
+// dans tick()
+runInParallel(ubers, u -> u.update(tick));
+runInParallel(customers, c -> c.getOffIfArrived(tick));
+runInParallel(customers, c -> c.boardIfPossible(tick));
+
+private <T> void runInParallel(List<T> items, Consumer<T> action) {
+    int size = items.size();
+    int sliceSize = (size + workerThreads - 1) / workerThreads;   // arrondi vers le haut
+    List<Callable<Void>> tasks = new ArrayList<>();
+    for (int from = 0; from < size; from += sliceSize) {
+        List<T> slice = items.subList(from, Math.min(from + sliceSize, size));
+        tasks.add(() -> {
+            slice.forEach(action);
+            return null;
+        });
+    }
+    try {
+        for (Future<Void> done : workers.invokeAll(tasks)) {
+            done.get();   // relance ici toute exception levée dans une tâche
+        }
+    } catch (InterruptedException e) {
+        Thread.currentThread().interrupt();
+    } catch (ExecutionException e) {
+        throw new IllegalStateException("Phase parallèle en échec", e.getCause());
+    }
+}
+
+// dans run() : try { ...boucle... } finally { workers.shutdown(); }
+```
+
+Réponse (Pour la question 13, je ai remplacé les parallelStream() des phases des Uber et des clients par un ExecutorService de taille fixe, créé une seule fois dans le constructeur de Simulation. À chaque tick, runInParallel découpe la liste en au plus N tranches à peu près égales (subList), fait de chaque tranche un Callable et les soumet avec invokeAll, qui ne rend la main qu'une fois toutes les tâches terminées. Le nombre de threads N vient de la nouvelle clé engine.workerThreads (1 à 32, validée par Keys). Les threads sont des démons et le pool est fermé dans le finally de run().
+
+La fin de invokeAll garantit que le thread du moteur voit les écritures faites par les autres threads : tout ce qu'une tâche a écrit se produit avant (happens-before) le retour de invokeAll, donc la phase suivante, par exemple les montées après les descentes, lit des valeurs à jour. Découper la liste est sûr, car personne ne ajoute ni ne retire de client ou d'Uber pendant une phase parallèle : cela se fait seulement dans la phase de bilan, sur le thread du moteur. Les races restent protégées par Bus.tryBoard(), Customer.tryClaim() et les LongAdder.
+
+Le rythme monte jusqu'au nombre de cœurs, puis ne s'améliore plus : les phases des bus et du bilan restent séquentielles (loi d'Amdahl), et découper les listes et attendre les tâches a un coût.)
+
+Vérification du code avec :
+
+Dans SimulationTest.java, et les tests existants restent verts :
+
+```java
+@Test
+void busesNeverOverfillWhateverTheNumberOfWorkerThreads(@TempDir Path dir) throws Exception {
+    for (int threads : List.of(1, 8)) {
+        Path scenario = dir.resolve("workers-" + threads + ".properties");
+        Files.writeString(scenario, "engine.workerThreads = " + threads + "\n");
+        Simulation simulation = new Simulation(map, Settings.load(scenario));
+        simulation.spawner().setRushHour(true);
+        for (int i = 0; i < 2_000; i++) {
+            simulation.tick();
+            for (VehicleView v : simulation.snapshot().vehicles()) {
+                assertTrue(v.passengers() <= v.capacity(), threads + " threads: " + v.id() + " overfilled");
+            }
+        }
+        assertTrue(simulation.snapshot().stats().delivered() > 0, threads + " threads: nobody delivered");
+    }
+}
+```
+
+
 
 ## Question 14
 
