@@ -5,7 +5,9 @@ import com.transit.model.CityMap;
 import com.transit.trip.BusNetwork.Boarding;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Planifie les trajets des clients.
@@ -13,12 +15,25 @@ import java.util.List;
  * <p>En bus : Dijkstra sur le {@link BusNetwork}, puis les arrêts consécutifs sur une même ligne sont
  * regroupés en {@link BusRide} : une par ligne empruntée.
  *
- * <p>Immuable une fois construit : on peut l'appeler depuis n'importe quel thread.
+ * <p>Les itinéraires déjà calculés sont mémorisés (cache). Le cache est un simple {@link HashMap} : le
+ * planificateur n'est donc <b>pas thread-safe</b> et doit être appelé par un seul thread à la fois.
+ * C'est le cas dans le projet : seul {@code CustomerSpawner.nextTrips()} l'appelle, sur le thread du
+ * moteur, pendant la phase de bilan.
  */
 public final class TripPlanner {
 
+    /** Clé du cache : un arrêt de départ et un arrêt d'arrivée. */
+    private record StopPair(int origin, int destination) {
+    }
+
     private final CityMap map;
     private final BusNetwork graph;
+
+    /**
+     * Itinéraires déjà calculés. Le réseau est immuable et {@code transferMinutes} ne change pas :
+     * un résultat mémorisé ne devient donc jamais périmé.
+     */
+    private final Map<StopPair, List<BusRide>> cache = new HashMap<>();
 
     /**
      * @param transferMinutes attente estimée à une correspondance, qui fait coûter du temps aux changements de ligne
@@ -28,17 +43,23 @@ public final class TripPlanner {
         this.graph = new BusNetwork(map, transferMinutes);
     }
 
-    // TODO Q7 (★★) : mémoriser les itinéraires déjà calculés (cache HashMap) — voir docs/QUESTIONS.md
+    // FAIT Q7 (★★) : mémoriser les itinéraires déjà calculés (cache HashMap) — voir docs/QUESTIONS.md
     /**
      * @return les courses en bus les plus rapides de {@code origin} à {@code destination} (deux arrêts), ou
-     *         une liste vide si c'est le même arrêt, si ce ne sont pas des arrêts, ou s'ils ne sont pas reliés
+     *         une liste vide si c'est le même arrêt, si ce ne sont pas des arrêts, ou s'ils ne sont pas reliés.
+     *         La liste renvoyée est immuable.
      */
     public List<BusRide> planByBus(int origin, int destination) {
         if (origin == destination || !map.isStop(origin) || !map.isStop(destination)) {
             return List.of();
         }
+        return cache.computeIfAbsent(new StopPair(origin, destination), key -> computeByBus(origin, destination));
+    }
+
+    /** Lance Dijkstra. Appelée seulement quand le trajet n'est pas encore dans le cache. */
+    private List<BusRide> computeByBus(int origin, int destination) {
         return ShortestPath.find(graph.boardingsAt(origin), b -> b.stop() == destination, graph::steps)
-                .map(path -> toRides(path.nodes()))
+                .map(path -> List.copyOf(toRides(path.nodes())))
                 .orElse(List.of());
     }
 
