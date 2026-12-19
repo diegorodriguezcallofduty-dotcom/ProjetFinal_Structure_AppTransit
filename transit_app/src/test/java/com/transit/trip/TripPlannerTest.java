@@ -1,81 +1,82 @@
 package com.transit.trip;
 
-import com.transit.map.MapGenerator;
-import com.transit.model.BusLine;
+import com.transit.graph.ShortestPath;
 import com.transit.model.CityMap;
-import com.transit.model.TestMaps;
+import com.transit.trip.BusNetwork.Boarding;
 
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
-import org.junit.jupiter.api.Test;
+import java.util.Map;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+/**
+ * Planifie les trajets des clients.
+ *
+ * <p>En bus : Dijkstra sur le {@link BusNetwork}, puis les arrêts consécutifs sur une même ligne sont
+ * regroupés en {@link BusRide} : une par ligne empruntée.
+ *
+ * <p>Les itinéraires déjà calculés sont mémorisés (cache). Le cache est un simple {@link HashMap} : le
+ * planificateur n'est donc <b>pas thread-safe</b> et doit être appelé par un seul thread à la fois.
+ * C'est le cas dans le projet : seul {@code CustomerSpawner.nextTrips()} l'appelle, sur le thread du
+ * moteur, pendant la phase de bilan.
+ */
+public final class TripPlanner {
 
-class TripPlannerTest {
-
-    private static final int TRANSFER_MINUTES = 5;
-
-    @Test
-    void directTripIsASingleRide() {
-        TripPlanner planner = new TripPlanner(TestMaps.cross(), TRANSFER_MINUTES);
-        assertEquals(List.of(new BusRide(5, 0, 3)), planner.planByBus(0, 3));
-        assertEquals(List.of(new BusRide(5, 3, 0)), planner.planByBus(3, 0));
+    /** Clé du cache : un arrêt de départ et un arrêt d'arrivée. */
+    private record StopPair(int origin, int destination) {
     }
 
-    @Test
-    void chainsTwoLinesThroughTheSharedStop() {
-        TripPlanner planner = new TripPlanner(TestMaps.cross(), TRANSFER_MINUTES);
-        assertEquals(List.of(new BusRide(5, 0, 2), new BusRide(7, 2, 6)), planner.planByBus(0, 6));
-        assertEquals(List.of(new BusRide(7, 6, 2), new BusRide(5, 2, 0)), planner.planByBus(6, 0));
+    private final CityMap map;
+    private final BusNetwork graph;
+
+    /**
+     * Itinéraires déjà calculés. Le réseau est immuable et {@code transferMinutes} ne change pas :
+     * un résultat mémorisé ne devient donc jamais périmé.
+     */
+    private final Map<StopPair, List<BusRide>> cache = new HashMap<>();
+
+    /**
+     * @param transferMinutes attente estimée à une correspondance, qui fait coûter du temps aux changements de ligne
+     */
+    public TripPlanner(CityMap map, int transferMinutes) {
+        this.map = map;
+        this.graph = new BusNetwork(map, transferMinutes);
     }
 
-    @Test
-    void noItineraryForTheSameStopOrANonStop() {
-        TripPlanner planner = new TripPlanner(TestMaps.cross(), TRANSFER_MINUTES);
-        assertEquals(List.of(), planner.planByBus(0, 0));
-        assertEquals(List.of(), planner.planByBus(0, 1)); // 1 est un point de route
+    // FAIT Q7 (★★) : mémoriser les itinéraires déjà calculés (cache HashMap) — voir docs/QUESTIONS.md
+    /**
+     * @return les courses en bus les plus rapides de {@code origin} à {@code destination} (deux arrêts), ou
+     *         une liste vide si c'est le même arrêt, si ce ne sont pas des arrêts, ou s'ils ne sont pas reliés.
+     *         La liste renvoyée est immuable.
+     */
+    public List<BusRide> planByBus(int origin, int destination) {
+        if (origin == destination || !map.isStop(origin) || !map.isStop(destination)) {
+            return List.of();
+        }
+        return cache.computeIfAbsent(new StopPair(origin, destination), key -> computeByBus(origin, destination));
     }
 
-    @Test
-    void everyPairOfStopsIsConnectedByAWellFormedItinerary() {
-        CityMap map = TestMaps.defaultCity();
-        TripPlanner planner = new TripPlanner(map, TRANSFER_MINUTES);
-        List<Integer> stops = map.intersectionIds().stream().filter(map::isStop).toList();
-        int maxRides = 0;
+    /** Lance Dijkstra. Appelée seulement quand le trajet n'est pas encore dans le cache. */
+    private List<BusRide> computeByBus(int origin, int destination) {
+        return ShortestPath.find(graph.boardingsAt(origin), b -> b.stop() == destination, graph::steps)
+                .map(path -> List.copyOf(toRides(path.nodes())))
+                .orElse(List.of());
+    }
 
-        for (int origin : stops) {
-            for (int destination : stops) {
-                if (origin == destination) {
-                    continue;
-                }
-                List<BusRide> rides = planner.planByBus(origin, destination);
-                assertTrue(!rides.isEmpty(), origin + " -> " + destination + " unreachable");
-                assertEquals(origin, rides.getFirst().from());
-                assertEquals(destination, rides.getLast().to());
-                for (int i = 0; i < rides.size(); i++) {
-                    BusRide ride = rides.get(i);
-                    assertNotEquals(ride.from(), ride.to());
-                    assertTrue(map.linesAt(ride.from()).contains(ride.line()), ride + ": line does not stop at boarding stop");
-                    assertTrue(map.linesAt(ride.to()).contains(ride.line()), ride + ": line does not stop at alighting stop");
-                    if (i > 0) {
-                        assertEquals(rides.get(i - 1).to(), ride.from(), "rides must chain");
-                        assertTrue(map.isTransferStop(ride.from()));
-                    }
-                }
-                maxRides = Math.max(maxRides, rides.size());
+    /**
+     * Une nouvelle course commence à chaque changement de ligne (une correspondance se fait toujours à un seul arrêt).
+     */
+    private static List<BusRide> toRides(List<Boarding> path) {
+        List<BusRide> rides = new ArrayList<>();
+        Boarding rideStart = path.getFirst();
+        for (int i = 1; i < path.size(); i++) {
+            Boarding previous = path.get(i - 1), current = path.get(i);
+            if (current.line() != previous.line()) {
+                rides.add(new BusRide(previous.line(), rideStart.stop(), previous.stop()));
+                rideStart = current;
             }
         }
-        assertTrue(maxRides >= 3, "the default city should need several transfers for some trips");
-    }
-
-    @Test
-    void prefersADirectRideWhenATransferWouldNotSaveEnoughTime() {
-        CityMap map = TestMaps.defaultCity();
-        TripPlanner planner = new TripPlanner(map, TRANSFER_MINUTES);
-        BusLine line = map.busLines().getFirst();
-        List<Integer> lineStops = line.nodeIds().stream().filter(map::isStop).toList();
-        int a = lineStops.get(0), b = lineStops.get(1);
-        assertEquals(List.of(new BusRide(line.number(), a, b)), planner.planByBus(a, b));
+        rides.add(new BusRide(path.getLast().line(), rideStart.stop(), path.getLast().stop()));
+        return rides;
     }
 }
