@@ -8,7 +8,10 @@ import com.transit.agent.VehicleView;
 import com.transit.map.MapGenerator;
 import com.transit.model.CityMap;
 import com.transit.model.Time;
-
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import org.junit.jupiter.api.io.TempDir;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 
@@ -145,6 +148,22 @@ class SimulationTest {
         for (int i = 0; i < 2_000; i++) {
             simulation.tick();
         }
+            @Test
+    void busesNeverOverfillWhateverTheNumberOfWorkerThreads(@TempDir Path dir) throws Exception {
+        for (int threads : List.of(1, 8)) {
+            Path scenario = dir.resolve("workers-" + threads + ".properties");
+            Files.writeString(scenario, "engine.workerThreads = " + threads + "\n");
+            Simulation simulation = new Simulation(map, Settings.load(scenario));
+            simulation.spawner().setRushHour(true);
+            for (int i = 0; i < 2_000; i++) {
+                simulation.tick();
+                for (VehicleView v : simulation.snapshot().vehicles()) {
+                    assertTrue(v.passengers() <= v.capacity(), threads + " threads: " + v.id() + " overfilled");
+                }
+            }
+            assertTrue(simulation.snapshot().stats().delivered() > 0, threads + " threads: nobody delivered");
+        }
+    }
 
         Snapshot.Stats stats = simulation.snapshot().stats();
         assertTrue(stats.abandoned() > 0, "Clients devrait abandonner si busCapacity=2 et patienceMinutes=15");
