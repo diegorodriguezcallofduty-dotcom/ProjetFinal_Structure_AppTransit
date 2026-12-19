@@ -423,8 +423,6 @@ dans UberRequestsTest.java
 
 ## Question 7
 
-## Question 7
-
 Nom du membre : Jose Luis Branco
 
 Code :
@@ -605,8 +603,6 @@ int patienceMinutes
 
 ## Question 9 
 
-## Question 9
-
 Nom du membre : Jose Luis Branco
 
 Code :
@@ -643,18 +639,6 @@ public static List<LineStops> stopsPerLine(Path dbFile) {
         throw new IllegalStateException("Cannot read line statistics from " + dbFile, e);
     }
     return result;
-}
-
-public static Optional<LineLength> longestLine(Path dbFile) {
-    try (Connection conn = DriverManager.getConnection("jdbc:sqlite:" + dbFile);
-         Statement st = conn.createStatement();
-         ResultSet rs = st.executeQuery(LONGEST_LINE)) {
-        return rs.next()
-                ? Optional.of(new LineLength(rs.getInt("line"), rs.getInt("nodes")))
-                : Optional.empty();
-    } catch (SQLException e) {
-        throw new IllegalStateException("Cannot read line statistics from " + dbFile, e);
-    }
 }
 ```
 
