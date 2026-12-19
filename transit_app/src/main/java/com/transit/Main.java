@@ -1,13 +1,13 @@
 package com.transit;
 
 import com.transit.engine.Simulation;
+import com.transit.map.CityReport;
 import com.transit.map.MapStore;
 import com.transit.model.CityMap;
 import com.transit.settings.Settings;
 import com.transit.ui.MainWindow;
 import com.transit.ui.ScenarioChooser;
 import com.transit.ui.ScenarioChooser.Choice;
-import com.transit.map.CityReport;
 
 import javax.swing.SwingUtilities;
 import java.io.IOException;
@@ -41,11 +41,13 @@ public class Main {
         System.out.printf("[Carte] %d nœuds, %d arêtes, %d lignes de bus (%d demandées), chargée en %d ms%n",
                 map.nodeCount(), map.edges().size(), map.busLines().size(), settings.city().busLines(),
                 (System.nanoTime() - start) / 1_000_000);
-        CityMap.GraphPortrait portrait = map.graphPortrait();
-        System.out.printf("[Intersections] degré moyen : %.2f, plus connectée : %d (degré %d), culs-de-sac : %d%n",
-                portrait.averageDegree(), portrait.mostConnectedId(), portrait.maxDegree(), portrait.deadEndCount());
 
-        // TODO Q9 (★★) : statistiques des lignes calculées en SQL sur transit.db (SELECT, JOIN, GROUP BY) — voir docs/QUESTIONS.md
+        // FAIT Q9 (★★) : statistiques des lignes calculées en SQL sur transit.db
+        CityReport.stopsPerLine(DB_FILE).forEach(l ->
+                System.out.printf("[Lignes] ligne %d : %d arrêts%n", l.line(), l.stops()));
+        CityReport.longestLine(DB_FILE).ifPresent(l ->
+                System.out.printf("[Lignes] la plus longue : ligne %d (%d nœuds)%n", l.line(), l.nodes()));
+
         Simulation simulation = new Simulation(map, settings);
         simulation.start();
 
