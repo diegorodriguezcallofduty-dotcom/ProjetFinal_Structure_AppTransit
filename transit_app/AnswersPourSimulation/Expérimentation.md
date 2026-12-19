@@ -49,6 +49,19 @@
 | `plus-de-bus`| 4 bus par ligne (5 places) | Même nombre total de places que des bus de 10 : qu'est-ce qui réduit le plus l'**attente** ? Pourquoi la fréquence compte-t-elle autant que la capacité ?   |
 | `Réponse`        | ----------------------------------------------------------| Dans un essai comparant quatre autobus de cinq places et deux autobus de dix places, la fréquence des autobus a diminué le temps d’attente des passagers à 13,1 minutes, tandis que la capacité des autobus de dix places a fait grimper ce temps d’attente à 23,8 minutes. |
 
+## grande-ville
+##### nom du membre : Alessandro D'auria
+
+| Scénario | Heure simulée | En attente (bus / Uber) | Bus FULL | Attente moyenne | Trajet porte-à-porte | Prix moyen d'un trajet | Rythme du moteur en ×16 |
+|----------|---------------|-------------------------|----------|-----------------|----------------------|------------------------|-------------------------|
+| grande-ville   | J2 9:08 | environ 20 | 0 | 15.8 min | 74.1min | 6.68$ | 320.1 ticks/s |
+
+### Question
+
+| Scénario | Ce qui change | Questions de discussion |
+|----------|---------------|-------------------------|
+| grande-ville | La grande ville d'origine : 2400 x 1600, 8 lignes, bus de 40 places | Plus de lignes et plus de places : la ville est-elle <<bien desservie>> ? Comment le mesueriez-vous |
+| Réponse | ------------------------------ | La ville n'est pas bien desservie malgré l'augmentation de bus car meme si il en a plus, le pourcentage parmi les clients qui sont arrivé comparer sont plus loin du total. On peut utiliser les statistiques à la droite pour voir la moyenne des clients arrivées et en transit. Meme si il en a pas de bus rempli il a toujours des longues attentes.
 
 
 # Analyse des Limites
@@ -62,6 +75,14 @@ Effets sur mes conclusions : Selon mes observations dans le scénario du `plus-d
 
 
 Amélioration proposée : Je pense qu'une amélioration serait de faire des intervalles fixes puisque faire des autobus qui attend s'il est trop près du précédent terminera par faire une grande file (s'il y a beaucoup) d'autobus en train d'attendre celui devant lui. 
+
+### Limite choisie : Les tarfis sont fixes
+
+Ce qu'elle cache : La tarification dynamique, les abonnements, les correspondances payantes.
+
+Effets sur mes conclusions : Selon mes observations dans la scénario `Grande-ville` il y a un grand ecart parmir les trajets d'uber et de bus dout le prix total est tres proche malgré un ecart énorme de trajet.
+
+Amélioration possible : un multiplicateur progressif pour les tarifs qui utilisent plusieurs facteurs avant de déterminer l'augmentation des prix. On pourrait y avoir une des conditions qui est la file d'attente et une ature peut etre le nombre de chauffeur libres avant d'augmenter pour avoir une augmentation appropriée.
 
 
 
