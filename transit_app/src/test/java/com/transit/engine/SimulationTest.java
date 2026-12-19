@@ -117,6 +117,12 @@ class SimulationTest {
                 c.mode() == CustomerView.Mode.BUS ? c.line() > 0 : c.line() == 0));
     }
 
+    /* nom du membre : Alessandro D'auria
+    Test Unitaire pour la question 8
+    */
+
+
+
     @Test
     void customerGiveUpWhenPatienceExpiresAndBoardedDoesNot() {
         Settings customSettings = new Settings(
