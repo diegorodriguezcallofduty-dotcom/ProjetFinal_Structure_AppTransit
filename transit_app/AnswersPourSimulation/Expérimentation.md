@@ -58,6 +58,8 @@
 
 ### Question
 
+nom du membre de l'équipe : Alessandro D'auria
+
 | Scénario | Ce qui change | Questions de discussion |
 |----------|---------------|-------------------------|
 | grande-ville | La grande ville d'origine : 2400 x 1600, 8 lignes, bus de 40 places | Plus de lignes et plus de places : la ville est-elle <<bien desservie>> ? Comment le mesueriez-vous |
@@ -77,6 +79,8 @@ Effets sur mes conclusions : Selon mes observations dans le scénario du `plus-d
 Amélioration proposée : Je pense qu'une amélioration serait de faire des intervalles fixes puisque faire des autobus qui attend s'il est trop près du précédent terminera par faire une grande file (s'il y a beaucoup) d'autobus en train d'attendre celui devant lui. 
 
 ### Limite choisie : Les tarfis sont fixes
+
+nom du membre de l'équipe : Alessandro D'auria
 
 Ce qu'elle cache : La tarification dynamique, les abonnements, les correspondances payantes.
 

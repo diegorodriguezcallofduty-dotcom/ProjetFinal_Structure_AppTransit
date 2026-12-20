@@ -1,6 +1,6 @@
 # <CatalogList bug ne donne pas le resultat expeccted>
 
-**Trouvé par** : Alessandro D'auria - **Corrigé par** : Alessandro D'auria - **Commit de la correct** :
+**Trouvé par** : Alessandro D'auria - **Corrigé par** : Alessandro D'auria - **Commit de la correction** : Finit l'écriture de la documentation sur le bug de CatalogLists
 
 
 ## Symptôme
