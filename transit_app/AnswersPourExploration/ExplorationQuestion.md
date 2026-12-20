@@ -93,30 +93,35 @@ Membre de l'équipe : Rodriguez Arevalo Diego Alberto
 ## 5. `agent` — les acteurs
 1. Que fait un `Bus` quand il arrive à un terminus ? Suivez `update` et `departToNextNode`.
 
--
+-À chaque tick, update() regarde d'abord si le Movement est au repos (isIdle()). Si oui et s'il reste des ticks d'arrêt (dwellTicksLeft > 0), le bus attend en décrémentant ce compteur ; sinon il appelle departToNextNode(). Ensuite movement.step() fait avancer le bus, et quand il arrive à un nœud, update() fait index += direction ; si ce nœud est un arrêt (map.isStop), dwellTicksLeft est remis à Time.STOP_DWELL_TICKS (10 ticks, soit 1 minute simulée). Un terminus est une intersection où la ligne s'arrête : le bus y attend donc une minute comme à n'importe quel arrêt. Quand le délai est écoulé, departToNextNode() regarde si index + direction sort de la liste line.nodeIds() (avant le premier nœud ou après le dernier) : si oui, il fait demi-tour en inversant direction (+1 devient -1 et inversement), puis movement.headTo() envoie le bus vers le nœud suivant. C'est ce qui fait l'aller-retour sans fin. isHeadingTo() tient compte de ce cas : un bus arrêté à un terminus est considéré comme ayant déjà fait demi-tour.
 
 2. Dessinez la machine à états d'un `Customer` (`WAITING`, `ASSIGNED`, `IN_TRANSIT`, `ARRIVED`) :
    quelles méthodes font passer d'un état à l'autre, et qui les appelle (le client ou l'Uber) ?
 
--
+-Un Customer commence en WAITING. Pour une course en bus, c'est le client qui agit : boardIfPossible() appelle tryToBoard(), qui passe à IN_TRANSIT quand Bus.tryBoard() réussit ; plus tard getOffIfArrived() appelle getOffAtLastStop(), puis finishRide(). Pour une course en Uber, WAITING → ASSIGNED se fait avec tryClaim() (un compareAndSet), appelé par le Dispatcher (sur le thread du moteur, avant la phase des Uber) ou par un Uber qui cherche une demande ouverte (claimNearestRequest, claimOldestRequest). Ensuite l'Uber fait ASSIGNED → IN_TRANSIT avec pickedUp() à la prise en charge, puis appelle droppedOff() au dépôt, qui appelle finishRide(). finishRide() décide : dernière course → ARRIVED ; sinon retour à WAITING pour la course suivante (correspondance, rideIndex++). Avec Q8, tryGiveUp() fait WAITING → GAVE_UP, appelé par la phase de bilan de Simulation ; un client ASSIGNED ou IN_TRANSIT n'abandonne jamais, car le compareAndSet exige l'état WAITING.
+
+    WAITING ──tryClaim()──► ASSIGNED ──pickedUp()──► IN_TRANSIT ──finishRide()──► ARRIVED
+       │                                                  ▲   │
+       ├────────── boardIfPossible() (bus) ───────────────┘   └──► WAITING (correspondance)
+       └──tryGiveUp()──► GAVE_UP
 
 3. `Bus` et `Uber` possèdent un `Movement` au lieu d'hériter d'une classe `Vehicle`. Qu'est-ce que la
    composition apporte ici ? Qu'est-ce qu'on perdrait avec l'héritage ?
 
--
+-Bus et Uber ne partagent que le déplacement de nœud en nœud (1 tronçon = 1 minute), qui est dans Movement. Tout le reste est différent : le Bus suit une ligne en aller-retour, s'arrête une minute à chaque arrêt et a plusieurs places ; l'Uber a une seule place (Uber.CAPACITY), réserve un client avec tryClaim() ou erre au hasard. Avec la composition, chaque classe prend seulement ce dont elle a besoin et Movement se teste seul. Avec une classe Vehicle, Bus et Uber seraient liés par une hiérarchie : une modification de Vehicle toucherait les deux, il faudrait ajouter des champs et des méthodes qui ne servent qu'à l'un des deux, et Java n'autorise qu'une seule classe parente.
 
 4. Expliquez la boucle de `Bus.tryBoard()`. Que se passerait-il avec `if (passengers < capacity) passengers++;`
    si deux clients montent en même temps ? Faites le scénario pas à pas.
 
--
+-tryBoard() lit le nombre de passagers dans un AtomicInteger ; si le bus est plein elle renvoie false, sinon elle essaie compareAndSet(actuel, actuel + 1) et, si un autre thread a changé la valeur entre-temps, elle recommence avec la nouvelle valeur. Avec if (passengers < capacity) passengers++, prenons un bus de 5 places avec 4 passagers : (1) le client A lit 4 et le test 4 < 5 réussit ; (2) le client B lit aussi 4, le test réussit encore ; (3) A écrit 5 ; (4) B écrit 5. Il y a 6 personnes dans un bus de 5 places, et le compteur dit 5. La vérification et l'écriture sont deux opérations séparées, donc un autre thread peut passer entre les deux. Avec le compareAndSet, A réussit (4 → 5) ; le compareAndSet(4, 5) de B échoue parce que la valeur est maintenant 5 ; B relit 5 et est refusé. Le bus ne dépasse jamais sa capacité.
 
 5. Même question pour `Customer.tryClaim()` et deux Uber.
 
--
+-tryClaim() renvoie false si la course actuelle n'est pas une UberRide, sinon elle fait state.compareAndSet(WAITING, ASSIGNED) sur un AtomicReference. Avec un simple if (state == WAITING) state = ASSIGNED : (1) l'Uber A lit WAITING ; (2) l'Uber B lit WAITING ; (3) A écrit ASSIGNED et croit avoir le client ; (4) B écrit ASSIGNED et croit aussi l'avoir. Les deux Uber roulent vers le même client. Avec le compareAndSet, un seul des deux réussit ; l'autre reçoit false, car l'état n'est plus WAITING, et il cherche un autre client.
 
 6. À quoi servent `VehicleView` et `CustomerView` ? Pourquoi l'interface ne lit-elle pas directement les `Bus` ?
 
--
+-Ce sont des « photos » immuables (des records) d'un véhicule ou d'un client, créées par Snapshot.capture sur le thread du moteur à la fin du tick. Les Bus, eux, sont modifiés pendant le tick par le moteur et par les threads parallèles (passagers, position, état). Si l'interface les lisait directement, elle pourrait voir un monde à moitié mis à jour (par exemple un compteur de passagers incohérent) et elle dépendrait des détails internes de agent. Avec les vues, l'interface lit des données figées, sans verrou, et ne connaît que le Snapshot.
 
 ## 6. `metrics` — les compteurs
 
@@ -182,24 +187,31 @@ Nom du membre de l'équipe : Alessandro D'auria
 
 
 ## 8. `ui` — l'interface
+
+Nom du membre de l'équipe : Jose Luis Branco
+
 1. Pourquoi la ville est-elle dessinée **une seule fois** dans une image (`MapRenderer`) ? Que se
    passerait-il si on redessinait les 1 000 tronçons 60 fois par seconde ?
 
--
+-La ville est immuable : les tronçons ne changent jamais. MapRenderer.render() la dessine donc dans une BufferedImage, et SimulationPanel garde cette image dans le champ mapImage ; elle n'est refaite que si la taille de la fenêtre change. À chaque image, paintComponent() n'a qu'à copier l'image (drawImage), puis à dessiner par-dessus ce qui bouge : les pastilles d'attente et les véhicules. Redessiner les 1 000 tronçons 60 fois par seconde ferait 60 000 tracés de ligne par seconde, avec anticrénelage, sur le thread de l'interface (l'EDT) pour un résultat identique : l'interface deviendrait lente, le tableau de bord et les clics seraient retardés, et le processeur serait occupé pour rien.
 
 2. Comment `SimulationPanel` rend-il le mouvement fluide alors que le moteur ne tourne qu'à 20 ticks
    par seconde ? Trouvez le calcul d'`alpha`.
 
--
+-Le moteur publie une position par tick, mais l'interface se redessine environ 60 fois par seconde. Chaque VehicleView contient la position du tick précédent (previousX, previousY) et celle du tick courant (x, y). Dans SimulationPanel.drawVehicles(), l'alpha est la part du tick écoulée depuis la publication du Snapshot :
+
+    double alpha = Math.clamp((double) (System.nanoTime() - snapshot.publishedAtNanos()) / snapshot.tickPeriodNanos(), 0.0, 1.0);
+
+puis chaque véhicule est dessiné à x = previousX + (x - previousX) * alpha (et de même pour y). Alpha vaut 0 juste après la publication, 1 à la fin du tick, et clamp le garde entre 0 et 1 si le moteur a du retard. Comme tickPeriodNanos change avec la vitesse (×1, ×4, ×16), le mouvement reste fluide à toutes les vitesses.
 
 3. Qui appelle `DashboardPanel.refresh()`, sur quel thread, et à quelle fréquence ?
 
--
+-C'est le minuteur Swing créé dans MainWindow : new Timer(FRAME_MILLIS, e -> { canvas.repaint(); dashboard.refresh(); }). Il s'exécute sur l'EDT, toutes les 16 ms, donc environ 60 fois par seconde, quel que soit le rythme du moteur. refresh() est aussi appelée une fois à la fin du constructeur de DashboardPanel. Elle ne lit que le dernier Snapshot.
 
 4. Où afficheriez-vous une nouvelle statistique ? Suivez le chemin complet : `Metrics` →
    `Snapshot.capture` → `Snapshot.Stats` → `StudentPanel`.
 
--
+-Exemple avec la plus longue attente (Q1). Dans Metrics : on ajoute le compteur (un AtomicLong longestWaitTicks, mis à jour dans recordBoarding) et un accesseur longestWaitMinutes(). Dans Snapshot.capture, sur le thread du moteur, on lit metrics.longestWaitMinutes() et on le passe au constructeur de Stats. Dans le record Snapshot.Stats, on ajoute le composant double longestWaitMinutes. Enfin, StudentPanel.refresh(snapshot) lit snapshot.stats().longestWaitMinutes() et l'affiche (« Plus longue attente : 42 min »), depuis le minuteur de MainWindow. À aucun moment l'interface ne lit directement Metrics.
 
 ## 9. `map` — la génération et SQLite
 
@@ -227,16 +239,31 @@ Nom du membre de l'équipe : Alessandro D'auria
 
 
 ## 10. Questions transversales
+
+Nom du membre de l'équipe : Jose Luis Branco
+
 1. Dessinez le graphe des dépendances entre les 9 paquetages. Pourquoi aucune flèche ne remonte-t-elle
    vers `ui` ?
 
--
+-   ui       → engine, agent (les vues), model, trip, metrics (RunLog)
+    engine   → agent, trip, metrics, model, settings
+    agent    → trip, metrics, model, engine (Event, EventLog)
+    trip     → graph, model
+    metrics  → model, engine (RunLog utilise Snapshot)
+    map      → graph, model, settings
+    graph, settings, model → rien
+    
+(Main, hors paquetage, relie map, engine et ui.)
+ui est tout en haut : personne ne l'importe. Le moteur ne connaît ni la fenêtre ni ses classes, il publie seulement un Snapshot immuable que l'interface vient lire. Grâce à cela, le moteur se teste sans fenêtre (SimulationTest), on peut changer l'interface sans toucher à la simulation, et il n'y a aucun risque de cycle entre le thread du moteur et l'EDT.
+Remarque : deux flèches de notre code ne suivent pas ce schéma : agent → engine (Customer utilise Event et EventLog, Q11) et metrics → engine (RunLog utilise Snapshot, Q4). Aucune ne remonte vers ui.
 
 2. Choisissez une classe que vous trouvez bien écrite et une que vous trouvez difficile à lire.
    Justifiez avec les règles de clean code de `ETUDIANTS.md`.
 
--
+-Bien écrite : BusLinePlanner. Elle a une seule idée (tracer les lignes de bus sur un RoadLayout), environ 110 lignes, et chaque valeur a un nom commenté (MIN_SPAN_OF_DIAGONAL, REUSE_PENALTY, MAX_SHARED_ROADS, ATTEMPTS, MAX_LINE_NUMBER), donc aucun nombre magique. Ses méthodes sont courtes (drawCandidate, steps, isAcceptable) et sa Javadoc explique le pourquoi des règles. Elle dépend de model, graph et settings, jamais de l'interface.
+Difficile à lire : Customer. Elle dépasse les 150 lignes et fait plusieurs choses : la machine à états, les montées et descentes en bus, les courses pilotées par l'Uber, le paiement des tarifs, les événements du journal et les métriques. Les méthodes pickedUp() et droppedOff() sont visibles seulement dans le paquetage et appelées par Uber : pour comprendre un changement d'état, il faut lire deux classes. Les règles « une classe = une idée » et « classes de moins de ~150 lignes » ne sont pas respectées.
+
 
 3. Si vous deviez ajouter un troisième mode de transport (vélo en libre-service), quelles classes
    faudrait-il créer ou modifier ?
--
+-À créer : un record BikeRide(prise, dépôt) qui implémente Ride, un agent Bike (avec un Movement, comme Uber) et son planificateur dans trip. À modifier : Ride (liste permits de l'interface sealed), Snapshot.view et les autres switch sur Ride (le compilateur les signale, c'est l'avantage de sealed), Customer (boardIfPossible et les états pour le nouveau mode), CustomerView.Mode et VehicleView.Kind (valeur BIKE), Fares (prix du vélo) et Metrics (recettes), Settings et simulation.properties (fleet.bikes, fares.bike), CustomerSpawner (part des clients à vélo), Simulation (liste de vélos, phase de mise à jour, snapshot), et l'interface (SimulationPanel, FleetPanel, Palette) pour les dessiner.
