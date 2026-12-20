@@ -63,22 +63,21 @@
 | grande-ville | La grande ville d'origine : 2400 x 1600, 8 lignes, bus de 40 places | Plus de lignes et plus de places : la ville est-elle <<bien desservie>> ? Comment le mesueriez-vous |
 | Réponse | ------------------------------ | La ville n'est pas bien desservie malgré l'augmentation de bus car meme si il en a plus, le pourcentage parmi les clients qui sont arrivé comparer sont plus loin du total. On peut utiliser les statistiques à la droite pour voir la moyenne des clients arrivées et en transit. Meme si il en a pas de bus rempli il a toujours des longues attentes.
 
-## heures-de-pointe
+## flotte-uber
 
 ##### Nom du membre de l'équipe : Jose Luis Branco
 
-
 | Scénario | Heure simulée | En attente (bus / Uber) | Bus FULL | Attente moyenne | Trajet porte-à-porte | Prix moyen d'un trajet | Rythme du moteur en ×16 |
 |----------|---------------|-------------------------|----------|-----------------|----------------------|------------------------|-------------------------|
-| heures-de-pointe   | 2J 00:00 | 32 | 0  | 31 min| 96.5 min| 7.10$| 315 ticks/s|
+| flotte-uber | J2 00:00 | 32  | 0 | 31 min | 96.5 min | 7.10$ | 315 ticks/s |
 
 ### Question 
 ##### Nom du membre de l'équipe : Jose Luis Branco
 
 | Scénario | Ce qui change | Questions de discussion |
 |----------|---------------|-------------------------|
-| `flotte-uber` | À partir de combien d'Uber la file verte arrête-t-elle de grossir ? Le seuil est-il proportionnel à la demande ? Pourquoi un Uber passe-t-il autant de temps « en route vers le client » ?|
-| `Réponse`        | ----------------------------------------------------------| Lorsque 60 % des clients sont hors réseau et disposant de 5 Uber, la file d’attente Uber (file verte) ne se rétrécit que lorsque le rythme de prise en charge et de dépôt rattrape les nouvelles arrivées. Cela exige généralement plus d’Uber à mesure que la part hors réseau augmente. Par exemple, les observations indiquent souvent entre 5 et 8 Uber selon la fréquence d’apparition des clients ; la vérification doit être faite en variant le nombre d’Uber. Ce seuil n’est pas strictement proportionnel à la demande. Doubler les arrivées ou la part hors réseau peut nécessiter plus que le double de véhicules, à cause des temps de trajet à vide, des allers‑retours et de la capacité unitaire (Uber.CAPACITY = 1, un client ou groupe à la fois). Un Uber passe beaucoup de temps « en route vers le client » parce qu’Uber se déplace sur un réseau routier découpé en tronçons (1 tronçon = 1 minute). Uber doit souvent traverser une grande partie de la ville depuis sa position précédente ou son dépôt, et Uber ne peut prendre qu’une seule requête à la fois avant de terminer la course en cours.|
+| `flotte-uber` | Scénario avec 5 Uber et 60 % de clients hors réseau (forte part de demandes reposant sur l'Uber plutôt que sur le bus). | À partir de combien d'Uber la file verte arrête-t-elle de grossir ? Le seuil est-il proportionnel à la demande ? Pourquoi un Uber passe-t-il autant de temps « en route vers le client » ? |
+| `Réponse` | ---------------------------------------------------------- | Avec 60 % des clients hors réseau et seulement 5 voitures Uber disponibles, la file d'attente Uber (la file verte) continue de s'allonger tant que le rythme à quoi les clients sont pris en charge et déposés ne rattrape pas le nombre de nouvelles arrivées. Ce point de stagnation dépend de la fréquence à laquelle les clients arrivent, et se situe souvent entre 5 et 8 voitures Uber. Ce seuil n’est pas exactement proportionnel à la demande : doubler le nombre d’arrivées ou la part de clients hors réseau peut nécessiter plus que le double de voitures Uber, en raison des trajets vides, des allers-retours et de la capacité limitée de chaque véhicule (`Uber.CAPACITY = 1`, c’est-à-dire qu’un Uber transporte un seul client ou groupe à la fois). De plus, chaque Uber passe beaucoup de temps à se déplacer « vers le client », car il circule sur un réseau divisé en tronçons (1 tronçon équivaut à 1 minute), doit souvent traverser une grande partie de la ville depuis sa position précédente, et ne peut pas accepter une nouvelle commande tant qu’il n’a pas terminé sa course en cours. |
 
 
 
