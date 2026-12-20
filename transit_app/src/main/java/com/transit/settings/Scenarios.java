@@ -23,7 +23,7 @@ public final class Scenarios {
     public static final List<String> BUNDLED = List.of(
             "gros-bus", "plus-de-bus", "plus-de-bus-ou-plus-de-place", "sans-uber", "flotte-uber", "flotte-uber-fifo", 
             "correspondances-cheres","terminus-populaires", "ville-dense", "grande-ville", "stress-test", 
-            "heure-de-pointe-geante", "exploration-settings-3");
+            "heure-de-pointe-geante", "exploration-settings-3", "damier");
 
     private static final String DESCRIPTION_PREFIX = "# Scénario :";
 
