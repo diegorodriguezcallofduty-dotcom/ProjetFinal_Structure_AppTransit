@@ -20,52 +20,80 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+/** Chaque test est joué pour les deux dispositions de routes : organique et damier. */
 class MapGeneratorTest {
 
-    private static final Settings.City CITY = Settings.defaults().city();
+    private static final Settings.City DEFAULT_CITY = Settings.defaults().city();
     private static final long SEED = Settings.defaults().seed();
 
-    private final CityMap map = MapGenerator.generate(CITY, SEED);
+    private static Settings.City city(Settings.RoadLayoutMode mode) {
+        return new Settings.City(DEFAULT_CITY.width(), DEFAULT_CITY.height(),
+                DEFAULT_CITY.intersectionSpacing(), DEFAULT_CITY.busLines(), mode);
+    }
+
+    private static CityMap generate(Settings.RoadLayoutMode mode) {
+        return MapGenerator.generate(city(mode), SEED);
+    }
 
     @Test
     void sameSeedGivesSameCity() {
-        CityMap again = MapGenerator.generate(CITY, SEED);
-        assertEquals(map.nodes(), again.nodes());
-        assertEquals(map.edges(), again.edges());
-        assertEquals(map.busLines(), again.busLines());
+        for (Settings.RoadLayoutMode mode : Settings.RoadLayoutMode.values()) {
+            CityMap map = generate(mode);
+            CityMap again = generate(mode);
+            assertEquals(map.nodes(), again.nodes(), mode.name());
+            assertEquals(map.edges(), again.edges(), mode.name());
+            assertEquals(map.busLines(), again.busLines(), mode.name());
+        }
     }
 
     @Test
     void nodesStayInsideTheMap() {
-        for (Node n : map.nodes()) {
-            assertTrue(n.x() >= 0 && n.x() <= map.width() && n.y() >= 0 && n.y() <= map.height(), n.toString());
+        for (Settings.RoadLayoutMode mode : Settings.RoadLayoutMode.values()) {
+            CityMap map = generate(mode);
+            for (Node n : map.nodes()) {
+                assertTrue(n.x() >= 0 && n.x() <= map.width() && n.y() >= 0 && n.y() <= map.height(),
+                        mode + " : " + n);
+            }
         }
     }
 
     @Test
     void intersectionsRespectMinimumSpacing() {
-        List<Integer> ids = map.intersectionIds();
-        for (int i = 0; i < ids.size(); i++) {
-            for (int j = i + 1; j < ids.size(); j++) {
-                assertTrue(map.node(ids.get(i)).distanceTo(map.node(ids.get(j))) >= CITY.intersectionSpacing());
+        for (Settings.RoadLayoutMode mode : Settings.RoadLayoutMode.values()) {
+            CityMap map = generate(mode);
+            // Le damier décale chaque intersection d'au plus GRID_JITTER_SHARE de l'intervalle, sur chaque axe.
+            double minimum = mode == Settings.RoadLayoutMode.DAMIER
+                    ? DEFAULT_CITY.intersectionSpacing() * (1 - 2 * RoadLayout.GRID_JITTER_SHARE) - 1e-9
+                    : DEFAULT_CITY.intersectionSpacing();
+            List<Integer> ids = map.intersectionIds();
+            for (int i = 0; i < ids.size(); i++) {
+                for (int j = i + 1; j < ids.size(); j++) {
+                    assertTrue(map.node(ids.get(i)).distanceTo(map.node(ids.get(j))) >= minimum, mode.name());
+                }
             }
         }
     }
 
     @Test
     void graphIsConnected() {
-        assertEquals(map.nodeCount(), reachableFrom(0, id -> map.neighbors(id)).size());
+        for (Settings.RoadLayoutMode mode : Settings.RoadLayoutMode.values()) {
+            CityMap map = generate(mode);
+            assertEquals(map.nodeCount(), reachableFrom(0, id -> map.neighbors(id)).size(), mode.name());
+        }
     }
 
     @Test
     void roadsNeverCrossOutsideIntersections() {
-        List<Edge> edges = map.edges();
-        for (int i = 0; i < edges.size(); i++) {
-            for (int j = i + 1; j < edges.size(); j++) {
-                Edge e = edges.get(i), f = edges.get(j);
-                boolean shareNode = e.a() == f.a() || e.a() == f.b() || e.b() == f.a() || e.b() == f.b();
-                if (!shareNode) {
-                    assertFalse(properlyIntersect(e, f), e + " crosses " + f);
+        for (Settings.RoadLayoutMode mode : Settings.RoadLayoutMode.values()) {
+            CityMap map = generate(mode);
+            List<Edge> edges = map.edges();
+            for (int i = 0; i < edges.size(); i++) {
+                for (int j = i + 1; j < edges.size(); j++) {
+                    Edge e = edges.get(i), f = edges.get(j);
+                    boolean shareNode = e.a() == f.a() || e.a() == f.b() || e.b() == f.a() || e.b() == f.b();
+                    if (!shareNode) {
+                        assertFalse(properlyIntersect(map, e, f), mode + " : " + e + " crosses " + f);
+                    }
                 }
             }
         }
@@ -73,39 +101,54 @@ class MapGeneratorTest {
 
     @Test
     void segmentsHaveRoughlyUniformLength() {
-        for (Edge e : map.edges()) {
-            double length = map.node(e.a()).distanceTo(map.node(e.b()));
-            assertTrue(length <= MapGenerator.SEGMENT_LENGTH * 1.5, e + " is " + length + " px long");
+        for (Settings.RoadLayoutMode mode : Settings.RoadLayoutMode.values()) {
+            CityMap map = generate(mode);
+            for (Edge e : map.edges()) {
+                double length = map.node(e.a()).distanceTo(map.node(e.b()));
+                assertTrue(length <= MapGenerator.SEGMENT_LENGTH * 1.5, mode + " : " + e + " is " + length + " px long");
+            }
         }
     }
 
     @Test
     void busLinesAreLongAndStartAndEndAtIntersections() {
-        assertEquals(CITY.busLines(), map.busLines().size());
-        for (BusLine line : map.busLines()) {
-            Node first = map.node(line.nodeIds().getFirst());
-            Node last = map.node(line.nodeIds().getLast());
-            assertEquals(Node.Type.INTERSECTION, first.type());
-            assertEquals(Node.Type.INTERSECTION, last.type());
-            assertTrue(first.distanceTo(last) >= BusLinePlanner.MIN_SPAN_OF_DIAGONAL * Math.hypot(map.width(), map.height()));
+        for (Settings.RoadLayoutMode mode : Settings.RoadLayoutMode.values()) {
+            CityMap map = generate(mode);
+            if (mode == Settings.RoadLayoutMode.ORGANIQUE) {
+                assertEquals(DEFAULT_CITY.busLines(), map.busLines().size());
+            } else {   // le générateur peut placer moins de lignes que demandé
+                assertTrue(map.busLines().size() >= 1 && map.busLines().size() <= DEFAULT_CITY.busLines(),
+                        mode + " : " + map.busLines().size() + " lignes");
+            }
+            for (BusLine line : map.busLines()) {
+                Node first = map.node(line.nodeIds().getFirst());
+                Node last = map.node(line.nodeIds().getLast());
+                assertEquals(Node.Type.INTERSECTION, first.type(), mode.name());
+                assertEquals(Node.Type.INTERSECTION, last.type(), mode.name());
+                assertTrue(first.distanceTo(last)
+                        >= BusLinePlanner.MIN_SPAN_OF_DIAGONAL * Math.hypot(map.width(), map.height()), mode.name());
+            }
         }
     }
 
     @Test
     void everyLineIsReachableThroughTransfers() {
-        Map<Integer, Set<Integer>> transfers = new HashMap<>();
-        for (BusLine line : map.busLines()) {
-            transfers.put(line.number(), new HashSet<>());
-        }
-        for (int id : map.intersectionIds()) {
-            for (int a : map.linesAt(id)) {
-                transfers.get(a).addAll(map.linesAt(id));
+        for (Settings.RoadLayoutMode mode : Settings.RoadLayoutMode.values()) {
+            CityMap map = generate(mode);
+            Map<Integer, Set<Integer>> transfers = new HashMap<>();
+            for (BusLine line : map.busLines()) {
+                transfers.put(line.number(), new HashSet<>());
             }
+            for (int id : map.intersectionIds()) {
+                for (int a : map.linesAt(id)) {
+                    transfers.get(a).addAll(map.linesAt(id));
+                }
+            }
+            int firstLine = map.busLines().getFirst().number();
+            Set<Integer> reachable = reachableFrom(firstLine,
+                    line -> transfers.get(line).stream().mapToInt(Integer::intValue).toArray());
+            assertEquals(transfers.keySet(), reachable, mode.name());
         }
-        int firstLine = map.busLines().getFirst().number();
-        Set<Integer> reachable = reachableFrom(firstLine,
-                line -> transfers.get(line).stream().mapToInt(Integer::intValue).toArray());
-        assertEquals(transfers.keySet(), reachable);
     }
 
     // ------------------------------------------------------------------ outils
@@ -123,7 +166,7 @@ class MapGeneratorTest {
         return seen;
     }
 
-    private boolean properlyIntersect(Edge e, Edge f) {
+    private static boolean properlyIntersect(CityMap map, Edge e, Edge f) {
         Node p1 = map.node(e.a()), p2 = map.node(e.b()), q1 = map.node(f.a()), q2 = map.node(f.b());
         double d1 = cross(q1, q2, p1), d2 = cross(q1, q2, p2), d3 = cross(p1, p2, q1), d4 = cross(p1, p2, q2);
         return d1 * d2 < 0 && d3 * d4 < 0;
