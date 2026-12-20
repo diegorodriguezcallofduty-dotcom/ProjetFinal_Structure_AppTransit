@@ -1365,6 +1365,95 @@ class RoadsTest {
 }
 ```
 
-## Question 15 
+## Question 15
 
-- 
+Nom du membre : Jose Luis Branco
+
+Code :
+
+Dans simulation.properties :
+
+```properties
+# Disposition des routes : "organique" (intersections au hasard) ou "damier" (grille de rues droites).
+# Changer cette clé régénère la carte.
+city.roadLayout = organique
+```
+
+Dans settings/Settings :
+
+```java
+public enum RoadLayoutMode { ORGANIQUE, DAMIER }
+
+public record City(int width, int height, double intersectionSpacing, int busLines, RoadLayoutMode roadLayout) { }
+
+// dans from(...) : roadLayout(p) lit city.roadLayout et refuse une valeur inconnue en nommant la clé
+```
+
+Dans map/RoadLayout :
+
+```java
+static final double GRID_JITTER_SHARE = 0.15;
+static final double GRID_REMOVAL_SHARE = 0.1;
+
+// FAIT Q15 (★★★) : second mode de génération : une ville en damier (tableau 2D)
+static RoadLayout generate(Settings.City city, Random rng) {
+    return switch (city.roadLayout()) {
+        case ORGANIQUE -> organic(city, rng);
+        case DAMIER -> grid(city, rng);
+    };
+}
+
+static RoadLayout grid(Settings.City city, Random rng) {
+    double spacing = city.intersectionSpacing();
+    int columns = (int) ((city.width() - 2 * MARGIN) / spacing) + 1;
+    int rows = (int) ((city.height() - 2 * MARGIN) / spacing) + 1;
+
+    int[][] index = new int[rows][columns];   // (rangée, colonne) -> indice de l'intersection
+    List<Point> intersections = new ArrayList<>();
+    for (int r = 0; r < rows; r++) {
+        for (int c = 0; c < columns; c++) {
+            double x = MARGIN + c * spacing + jitter(rng, spacing);
+            double y = MARGIN + r * spacing + jitter(rng, spacing);
+            index[r][c] = intersections.size();
+            intersections.add(new Point(clamp(x, MARGIN, city.width() - MARGIN),
+                    clamp(y, MARGIN, city.height() - MARGIN)));
+        }
+    }
+
+    List<Edge> roads = new ArrayList<>();
+    for (int r = 0; r < rows; r++) {
+        for (int c = 0; c < columns; c++) {
+            if (c + 1 < columns) roads.add(new Edge(index[r][c], index[r][c + 1]));   // voisine de droite
+            if (r + 1 < rows)    roads.add(new Edge(index[r][c], index[r + 1][c]));   // voisine du dessous
+        }
+    }
+    removeSomeRoads(roads, intersections.size(), rng);   // seulement si la ville reste d'un seul morceau
+    return new RoadLayout(intersections, roads);
+}
+```
+
+Aussi : scenarios/damier.properties (`city.roadLayout = damier`), `"damier"` ajouté à Scenarios.BUNDLED, et MapGeneratorTest joué pour les deux modes.
+
+Réponse (Pour la question 15, j'ai ajouté la clé city.roadLayout (organique ou damier, organique par défaut) dans simulation.properties et dans Settings.City. RoadLayout.generate choisit le mode avec un switch ; MapGenerator, BusLinePlanner et la subdivision en tronçons n'ont pas changé. Comme roadLayout est dans le record City, l'empreinte de MapStore en tient compte et changer de mode régénère la carte. La méthode grid place les intersections sur une grille de colonnes × rangées, à l'intervalle city.intersectionSpacing(), dans la zone utile (MARGIN de chaque côté). Chaque indice est gardé dans un tableau 2D int[rangée][colonne]. Chaque intersection est décalée au hasard d'au plus GRID_JITTER_SHARE (15 %) de l'intervalle sur chaque axe : deux voisines restent à au moins 70 % de l'intervalle, donc deux routes ne se croisent jamais. Ensuite chaque intersection est reliée à sa voisine de droite et à celle du dessous. En bonus, removeSomeRoads retire environ 10 % des routes, mais seulement si un parcours en largeur atteint encore toutes les intersections.
+
+Position et indice : indice = rangée × colonnes + colonne ; dans l'autre sens, rangée = indice / colonnes et colonne = indice % colonnes. Une grille de c colonnes et r rangées a r × (c − 1) + c × (r − 1) routes avant le retrait. Avec la ville par défaut (2274 × 1516, intervalle 150, MARGIN 150), il y a 14 colonnes et 9 rangées, donc 126 intersections et 9 × 13 + 14 × 8 = 229 routes avant le retrait, environ 207 après. La génération est en O(r × c) pour la grille, et le bonus coûte O(R × (V + E)) (un parcours en largeur par route essayée), ce qui est petit pour environ 130 intersections.
+
+Vérification du code avec :
+
+Lancer le scénario damier : la ville a des rues droites et des lignes de bus. Dans RoadLayoutGridTest.java (paquetage map) et MapGeneratorTest.java (adapté aux deux modes) :
+
+```java
+@Test
+void gridPlacesIntersectionsOnColumnsTimesRowsInsideTheMargins() {
+    RoadLayout layout = RoadLayout.grid(GRID, new Random(1));
+
+    assertEquals(14 * 9, layout.intersections().size());   // (2274 - 300) / 150 = 13 -> 14 colonnes ; 9 rangées
+    for (RoadLayout.Point p : layout.intersections()) {
+        assertTrue(p.x() >= RoadLayout.MARGIN && p.x() <= GRID.width() - RoadLayout.MARGIN, "x hors marge : " + p);
+        assertTrue(p.y() >= RoadLayout.MARGIN && p.y() <= GRID.height() - RoadLayout.MARGIN, "y hors marge : " + p);
+    }
+    assertTrue(layout.roads().size() <= 9 * 13 + 14 * 8, "plus de routes que la grille complète");
+}
+```
+
+Dans MapGeneratorTest, `graphIsConnected` et `roadsNeverCrossOutsideIntersections` tournent maintenant pour `Settings.RoadLayoutMode.values()`, donc pour les deux modes.
