@@ -18,8 +18,13 @@ import java.util.Properties;
  */
 public record Settings(long seed, City city, Fleet fleet, Customers customers, Fares fares, int ticksPerSecond) {
 
+    /** Disposition des routes de la ville : au hasard (organique) ou sur une grille (damier). */
+    public enum RoadLayoutMode {
+        ORGANIQUE, DAMIER
+    }
+
     /** Changer l'une de ces valeurs régénère la carte. */
-    public record City(int width, int height, double intersectionSpacing, int busLines) {
+    public record City(int width, int height, double intersectionSpacing, int busLines, RoadLayoutMode roadLayout) {
     }
 
     public enum UberDispatch {
@@ -91,7 +96,8 @@ public record Settings(long seed, City city, Fleet fleet, Customers customers, F
                         (int) keys.integer("city.width", 800, 4800),
                         (int) keys.integer("city.height", 600, 3200),
                         keys.decimal("city.intersectionSpacing", 80, 400),
-                        (int) keys.integer("city.busLines", 1, 20)),
+                        (int) keys.integer("city.busLines", 1, 20),
+                        roadLayout(p)),
                 new Fleet(
                         (int) keys.integer("fleet.busesPerLine", 1, 10),
                         (int) keys.integer("fleet.busCapacity", 1, 100),
@@ -122,6 +128,19 @@ public record Settings(long seed, City city, Fleet fleet, Customers customers, F
         } catch (IllegalArgumentException e) {
             throw new IllegalArgumentException(
                     "fleet.uberDispatch = « " + raw + " » : valeurs permises : nearest, fifo");
+        }
+    }
+
+    private static RoadLayoutMode roadLayout(Properties p) {
+        String raw = p.getProperty("city.roadLayout");
+        if (raw == null) {
+            throw new IllegalArgumentException("Clé manquante : city.roadLayout (organique ou damier)");
+        }
+        try {
+            return RoadLayoutMode.valueOf(raw.trim().toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException(
+                    "city.roadLayout = « " + raw + " » : valeurs permises : organique, damier");
         }
     }
 }
