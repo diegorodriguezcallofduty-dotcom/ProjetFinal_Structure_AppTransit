@@ -91,6 +91,9 @@ Membre de l'équipe : Rodriguez Arevalo Diego Alberto
 
 
 ## 5. `agent` — les acteurs
+
+Nom du membre de l'équipe : Jose Luis Branco
+
 1. Que fait un `Bus` quand il arrive à un terminus ? Suivez `update` et `departToNextNode`.
 
 -À chaque tick, update() regarde d'abord si le Movement est au repos (isIdle()). Si oui et s'il reste des ticks d'arrêt (dwellTicksLeft > 0), le bus attend en décrémentant ce compteur ; sinon il appelle departToNextNode(). Ensuite movement.step() fait avancer le bus, et quand il arrive à un nœud, update() fait index += direction ; si ce nœud est un arrêt (map.isStop), dwellTicksLeft est remis à Time.STOP_DWELL_TICKS (10 ticks, soit 1 minute simulée). Un terminus est une intersection où la ligne s'arrête : le bus y attend donc une minute comme à n'importe quel arrêt. Quand le délai est écoulé, departToNextNode() regarde si index + direction sort de la liste line.nodeIds() (avant le premier nœud ou après le dernier) : si oui, il fait demi-tour en inversant direction (+1 devient -1 et inversement), puis movement.headTo() envoie le bus vers le nœud suivant. C'est ce qui fait l'aller-retour sans fin. isHeadingTo() tient compte de ce cas : un bus arrêté à un terminus est considéré comme ayant déjà fait demi-tour.
